@@ -1,117 +1,339 @@
-pg_get_functiondef
-"CREATE OR REPLACE FUNCTION public.create_pos_sale(p_items jsonb, p_cash_amount numeric DEFAULT 0, p_upi_amount numeric DEFAULT 0)
- RETURNS TABLE(sale_id bigint, invoice_number text, total_amount numeric)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-              DECLARE
-                v_role text;
-                  v_total numeric;
-                    v_sale_id bigint;
-                      v_invoice text;
-                        r record;
-                        BEGIN
-                          SELECT role INTO v_role
-                            FROM profiles
-                              WHERE id = auth.uid();
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AYYAPPA ICE CREAM & DAIRY</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f4f6;font-family:Arial;color:#222}
+header{background:#172554;color:white;padding:16px;text-align:center}
+main{max-width:900px;margin:20px auto;padding:12px}
+.card{background:white;padding:18px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px #ddd}
+input,button{width:100%;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:7px;font-size:16px}
+button{background:#1d4ed8;color:white;border:0;font-weight:bold}
+.red{background:#dc2626}
+.green{background:#15803d}
+.gray{background:#555}
+.hidden{display:none}
+.product{border-bottom:1px solid #ddd;padding:12px 0}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.small{font-size:13px;color:#555}
+#message{padding:10px;color:#b91c1c}
+#receipt{display:none}
+@media print{
+body *{visibility:hidden}
+#receipt,#receipt *{visibility:visible}
+#receipt{display:block;position:absolute;left:0;top:0;width:100%;padding:15px}
+}
+</style>
+</head>
+<body>
+<header>
+<h2>AYYAPPA ICE CREAM & DAIRY</h2>
+<p>Kinwat - Ambedkar Chowk</p>
+</header>
+<main>
+<div id="loginBox" class="card">
+<h3>Login</h3>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button>
+<div id="message"></div>
+</div>
+<div id="app" class="hidden">
+<div class="card">
+<div class="row">
+<div>
+<b id="userEmail"></b>
+<p id="userRole"></p>
+</div>
+<button class="red" onclick="logout()">LOGOUT</button>
+</div>
+</div>
+<div id="adminMenu" class="card hidden">
+<h3>ADMIN DASHBOARD</h3>
+<button onclick="showSection('productsSection')">Products</button>
+<button onclick="showSection('billingSection')">Billing</button>
+</div>
+<div id="staffMenu" class="card hidden">
+<h3>STAFF DASHBOARD</h3>
+<button onclick="showSection('productsSection')">Products</button>
+<button onclick="showSection('billingSection')">Billing</button>
+</div>
+<div id="productsSection" class="card hidden">
+<h3>Product List</h3>
+<input id="search" placeholder="Search product name..." oninput="renderProducts()">
+<button onclick="loadProducts()">REFRESH PRODUCTS</button>
+<div id="productList"></div>
+<div id="addProductBox" class="hidden">
+<hr>
+<h3>Add Product</h3>
+<input id="newName" placeholder="Product name">
+<input id="newPurchase" type="number" placeholder="Purchase price">
+<input id="newSelling" type="number" placeholder="Selling price">
+<input id="newStock" type="number" placeholder="Opening stock">
+<button class="green" onclick="addProduct()">SAVE PRODUCT</button>
+</div>
+</div>
+<div id="billingSection" class="card hidden">
+<h3>Billing</h3>
+<input id="billSearch" placeholder="Search product..." oninput="renderBillProducts()">
+<div id="billProducts"></div>
+<hr>
+<h3>Selected Items</h3>
+<div id="cart"></div>
+<h2>Total: ₹<span id="total">0.00</span></h2>
+<label>Cash Amount</label>
+<input id="cash" type="number" value="0" oninput="paymentChanged()">
+<label>UPI Amount</label>
+<input id="upi" type="number" value="0" oninput="paymentChanged()">
+<p id="paymentMessage" class="small"></p>
+<button class="green" onclick="completeSale()">COMPLETE BILL</button>
+</div>
+</div>
+</main>
+<div id="receipt">
+<h2 style="text-align:center">AYYAPPA ICE CREAM & DAIRY</h2>
+<p style="text-align:center">Kinwat - Ambedkar Chowk</p>
+<hr>
+<p>Invoice: <span id="receiptInvoice"></span></p>
+<p>Date: <span id="receiptDate"></span></p>
+<div id="receiptItems"></div>
+<hr>
+<h3>Total: ₹<span id="receiptTotal"></span></h3>
+<p>Cash: ₹<span id="receiptCash"></span></p>
+<p>UPI: ₹<span id="receiptUpi"></span></p>
+<p style="text-align:center">Thank You! Visit Again</p>
+</div>
+ 
+<script>
+const SUPABASE_URL = "https://kxcqhraqgpwcsdzejmxc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_o6c-Fds-Q6OcL1e8e3jUhA_H2Zhd_VI";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-                                IF v_role NOT IN ('admin', 'staff') THEN
-                                    RAISE EXCEPTION 'Access denied';
-                                      END IF;
+let currentRole = "";
+let products = [];
+let cart = [];
 
-                                        IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array'
-                                             OR jsonb_array_length(p_items) = 0 THEN
-                                                 RAISE EXCEPTION 'Add products to bill';
-                                                   END IF;
+function msg(t){
+ document.getElementById("message").innerText=t;
+}
 
-                                                     IF COALESCE(p_cash_amount, 0) < 0
-                                                          OR COALESCE(p_upi_amount, 0) < 0 THEN
-                                                              RAISE EXCEPTION 'Invalid payment amount';
-                                                                END IF;
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email || !password){msg("Email and password enter cheyandi");return;}
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg(error.message);return;}
+ await openApp(data.user);
+}
 
-                                                                  IF EXISTS (
-                                                                      SELECT 1
-                                                                          FROM jsonb_to_recordset(p_items)
-                                                                                AS x(product_id bigint, quantity numeric)
-                                                                                    WHERE x.product_id IS NULL
-                                                                                           OR x.quantity IS NULL
-                                                                                                  OR x.quantity <= 0
-                                                                                                    ) THEN
-                                                                                                        RAISE EXCEPTION 'Invalid product or quantity';
-                                                                                                          END IF;
+async function openApp(user){
+ const {data:roleData,error}=await db.rpc("get_my_role");
+ if(error){msg("Role error: "+error.message);return;}
+ currentRole=typeof roleData==="string"?roleData:roleData?.role;
+ if(!["admin","staff"].includes(currentRole)){
+  msg("Admin/Staff role dorakaledu.");return;
+ }
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("app").classList.remove("hidden");
+ document.getElementById("userEmail").innerText=user.email;
+ document.getElementById("userRole").innerText=currentRole.toUpperCase();
+ document.getElementById("adminMenu").classList.toggle("hidden",currentRole!=="admin");
+ document.getElementById("staffMenu").classList.toggle("hidden",currentRole!=="staff");
+ document.getElementById("addProductBox").classList.toggle("hidden",currentRole!=="admin");
+ showSection("productsSection");
+ await loadProducts();
+}
 
-                                                                                                            IF EXISTS (
-                                                                                                                SELECT 1
-                                                                                                                    FROM (
-                                                                                                                          SELECT product_id
-                                                                                                                                FROM jsonb_to_recordset(p_items)
-                                                                                                                                        AS x(product_id bigint, quantity numeric)
-                                                                                                                                              GROUP BY product_id
-                                                                                                                                                  ) x
-                                                                                                                                                      LEFT JOIN products p ON p.id = x.product_id
-                                                                                                                                                          WHERE p.id IS NULL
-                                                                                                                                                            ) THEN
-                                                                                                                                                                RAISE EXCEPTION 'Product not found';
-                                                                                                                                                                  END IF;
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
 
-                                                                                                                                                                    SELECT COALESCE(
-                                                                                                                                                                        SUM(p.selling_price * x.quantity), 0
-                                                                                                                                                                          )
-                                                                                                                                                                            INTO v_total
-                                                                                                                                                                              FROM products p
-                                                                                                                                                                                JOIN (
-                                                                                                                                                                                    SELECT product_id, SUM(quantity) AS quantity
-                                                                                                                                                                                        FROM jsonb_to_recordset(p_items)
-                                                                                                                                                                                              AS x(product_id bigint, quantity numeric)
-                                                                                                                                                                                                  GROUP BY product_id
-                                                                                                                                                                                                    ) x ON x.product_id = p.id;
+function showSection(id){
+ ["productsSection","billingSection"].forEach(x=>
+  document.getElementById(x).classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+}
 
-                                                                                                                                                                                                      IF v_total <= 0 THEN
-                                                                                                                                                                                                          RAISE EXCEPTION 'Invalid bill total';
-                                                                                                                                                                                                            END IF;
+async function loadProducts(){
+ const {data,error}=await db.from("products")
+ .select("id,name,purchase_price,selling_price,stock")
+ .order("name");
+ if(error){alert("Products error: "+error.message);return;}
+ products=data||[];
+ renderProducts();
+ renderBillProducts();
+}
 
-                                                                                                                                                                                                              IF ABS(
-                                                                                                                                                                                                                  COALESCE(p_cash_amount, 0) +
-                                                                                                                                                                                                                      COALESCE(p_upi_amount, 0) - v_total
-                                                                                                                                                                                                                        ) > 0.01 THEN
-                                                                                                                                                                                                                            RAISE EXCEPTION 'Payment amount does not match bill total';
-                                                                                                                                                                                                                              END IF;
+function renderProducts(){
+ const q=document.getElementById("search").value.toLowerCase();
+ const list=products.filter(p=>p.name.toLowerCase().includes(q));
+ document.getElementById("productList").innerHTML=list.map(p=>`
+ <div class="product">
+ <b>${safe(p.name)}</b>
+ <p class="small">Purchase: ₹${p.purchase_price} | Selling: ₹${p.selling_price}</p>
+ <p>Stock: ${p.stock}</p>
+ ${currentRole==="admin"?`
+ <button class="gray" onclick="editProduct(${p.id})">EDIT</button>
+ <button class="red" onclick="deleteProduct(${p.id})">DELETE</button>`:""}
+ </div>`).join("")||"Products levu";
+}
 
-                                                                                                                                                                                                                                INSERT INTO sales (
-                                                                                                                                                                                                                                    customer_name,
-                                                                                                                                                                                                                                        total_amount,
-                                                                                                                                                                                                                                            payment_method,
-                                                                                                                                                                                                                                                cash_amount,
-                                                                                                                                                                                                                                                    upi_amount
-                                                                                                                                                                                                                                                      )
-                                                                                                                                                                                                                                                        VALUES (
-                                                                                                                                                                                                                                                            'Walk-in Customer',
-                                                                                                                                                                                                                                                                v_total,
-                                                                                                                                                                                                                                                                    CASE
-                                                                                                                                                                                                                                                                          WHEN p_cash_amount > 0 AND p_upi_amount > 0
-                                                                                                                                                                                                                                                                                  THEN 'Mixed'
-                                                                                                                                                                                                                                                                                        WHEN p_upi_amount > 0 THEN 'UPI'
-                                                                                                                                                                                                                                                                                              ELSE 'Cash'
-                                                                                                                                                                                                                                                                                                  END,
-                                                                                                                                                                                                                                                                                                      COALESCE(p_cash_amount, 0),
-                                                                                                                                                                                                                                                                                                          COALESCE(p_upi_amount, 0)
-                                                                                                                                                                                                                                                                                                            )
-                                                                                                                                                                                                                                                                                                              RETURNING id, sales.invoice_number
-                                                                                                                                                                                                                                                                                                                INTO v_sale_id, v_invoice;
+function renderBillProducts(){
+ const q=document.getElementById("billSearch").value.toLowerCase();
+ const list=products.filter(p=>p.name.toLowerCase().includes(q)&&Number(p.stock)>0);
+ document.getElementById("billProducts").innerHTML=list.map(p=>`
+ <div class="product">
+ <b>${safe(p.name)}</b> - ₹${p.selling_price}
+ <span class="small"> (Stock: ${p.stock})</span>
+ <button onclick="addToCart(${p.id})">ADD</button>
+ </div>`).join("")||"Products levu";
+}
 
-                                                                                                                                                                                                                                                                                                                  FOR r IN
-                                                                                                                                                                                                                                                                                                                      SELECT product_id, SUM(quantity) AS quantity
-                                                                                                                                                                                                                                                                                                                          FROM jsonb_to_recordset(p_items)
-                                                                                                                                                                                                                                                                                                                                AS x(product_id bigint, quantity numeric)
-                                                                                                                                                                                                                                                                                                                                    GROUP BY product_id
-                                                                                                                                                                                                                                                                                                                                      LOOP
-                                                                                                                                                                                                                                                                                                                                          UPDATE products
-                                                                                                                                                                                                                                                                                                                                              SET stock = COALESCE(stock, 0) - r.quantity
-                                                                                                                                                                                                                                                                                                                                                  WHERE id = r.product_id
-                                                                                                                                                                                                                                                                                                                                                        AND COALESCE(stock, 0) >= r.quantity;
+function addToCart(id){
+ const p=products.find(x=>x.id===id);
+ if(!p)return;
+ const item=cart.find(x=>x.product_id===id);
+ if(item){
+  if(item.quantity+1>Number(p.stock)){alert("Stock saripodu");return;}
+  item.quantity++;
+ }else{
+  cart.push({product_id:p.id,name:p.name,price:Number(p.selling_price),quantity:1});
+ }
+ renderCart();
+}
 
-                                                                                                                                                                                                                                                                                                                                                            IF NOT FOUND THEN
-                                                                                                                                                                                                                                                                                                                                                                  RAISE EXCEPTION 'Insufficient stock for product ID %',
-                                                                                                                                                                                                                                                                                                                                                                          r.product_id;
-                                                                                                                                                                                                                                                                                                                                                       
+function changeQty(id,delta){
+ const item=cart.find(x=>x.product_id===id);
+ const p=products.find(x=>x.id===id);
+ if(!item)return;
+ item.quantity+=delta;
+ if(item.quantity<=0)cart=cart.filter(x=>x.product_id!==id);
+ if(item.quantity>Number(p.stock)){item.quantity=Number(p.stock);alert("Stock saripodu");}
+ renderCart();
+}
+
+function renderCart(){
+ document.getElementById("cart").innerHTML=cart.map(x=>`
+ <div class="product">
+ ${safe(x.name)} - ₹${x.price}
+ <div class="row">
+ <button class="gray" onclick="changeQty(${x.product_id},-1)">−</button>
+ <b>${x.quantity}</b>
+ <button onclick="changeQty(${x.product_id},1)">+</button>
+ <b>₹${(x.price*x.quantity).toFixed(2)}</b>
+ </div>
+ </div>`).join("")||"No items selected";
+ document.getElementById("total").innerText=cart.reduce((s,x)=>s+x.price*x.quantity,0).toFixed(2);
+ paymentChanged();
+}
+
+function paymentChanged(){
+ const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
+ const cash=Number(document.getElementById("cash").value||0);
+ const upi=Number(document.getElementById("upi").value||0);
+ document.getElementById("paymentMessage").innerText=
+ "Balance: ₹"+(total-cash-upi).toFixed(2);
+}
+             </script>
+ 
+<script>
+async function completeSale(){
+ if(!cart.length){alert("Products select cheyandi");return;}
+ const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
+ const cash=Number(document.getElementById("cash").value||0);
+ const upi=Number(document.getElementById("upi").value||0);
+ if(cash<0||upi<0||Math.abs(cash+upi-total)>0.01){
+  alert("Cash + UPI amount total ki equal undali");return;
+ }
+ const items=cart.map(x=>({
+  product_id:x.product_id,
+  quantity:x.quantity
+ }));
+ const {data,error}=await db.rpc("create_pos_sale",{
+  p_items:items,
+  p_cash_amount:cash,
+  p_upi_amount:upi
+ });
+ if(error){alert("Sale error: "+error.message);return;}
+ const sale=Array.isArray(data)?data[0]:data;
+ if(!sale){alert("Sale response dorakaledu");return;}
+ document.getElementById("receiptInvoice").innerText=sale.invoice_number||sale.sale_id;
+ document.getElementById("receiptDate").innerText=new Date().toLocaleString();
+ document.getElementById("receiptItems").innerHTML=cart.map(x=>
+  `<p>${safe(x.name)} × ${x.quantity} = ₹${(x.price*x.quantity).toFixed(2)}</p>`
+ ).join("");
+ document.getElementById("receiptTotal").innerText=total.toFixed(2);
+ document.getElementById("receiptCash").innerText=cash.toFixed(2);
+ document.getElementById("receiptUpi").innerText=upi.toFixed(2);
+ cart=[];
+ renderCart();
+ document.getElementById("cash").value=0;
+ document.getElementById("upi").value=0;
+ await loadProducts();
+ window.print();
+}
+
+async function addProduct(){
+ const name=document.getElementById("newName").value.trim();
+ const purchase=Number(document.getElementById("newPurchase").value);
+ const selling=Number(document.getElementById("newSelling").value);
+ const stock=Number(document.getElementById("newStock").value);
+ if(!name||purchase<0||selling<0||stock<0){
+  alert("Correct details enter cheyandi");return;
+ }
+ const {error}=await db.from("products").insert({
+  name,
+  purchase_price:purchase,
+  selling_price:selling,
+  stock
+ });
+ if(error){alert(error.message);return;}
+ alert("Product added");
+ ["newName","newPurchase","newSelling","newStock"].forEach(x=>
+  document.getElementById(x).value="");
+ await loadProducts();
+}
+
+async function editProduct(id){
+ const p=products.find(x=>x.id===id);
+ const name=prompt("Product name",p.name);
+ if(name===null)return;
+ const selling=prompt("Selling price",p.selling_price);
+ if(selling===null)return;
+ const purchase=prompt("Purchase price",p.purchase_price);
+ if(purchase===null)return;
+ const {error}=await db.from("products").update({
+  name:name.trim(),
+  selling_price:Number(selling),
+  purchase_price:Number(purchase)
+ }).eq("id",id);
+ if(error){alert(error.message);return;}
+ await loadProducts();
+}
+
+async function deleteProduct(id){
+ if(!confirm("Ee product delete cheyyala?"))return;
+ const {error}=await db.from("products").delete().eq("id",id);
+ if(error){alert(error.message);return;}
+ await loadProducts();
+}
+
+function safe(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+db.auth.getSession().then(({data})=>{
+ if(data.session)openApp(data.session.user);
+});
+</script>
+</body>
+</html>
+

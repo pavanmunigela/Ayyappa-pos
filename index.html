@@ -162,8 +162,8 @@ async function logout(){
  location.reload();
 }
 
-function showSection(id){
- ["productsSection","billingSection"].forEach(x=>
+6 showSection(id){
+ ["productsSection","billingSection","historySection"].forEach(x=>
   document.getElementById(x).classList.add("hidden"));
  document.getElementById(id).classList.remove("hidden");
 }

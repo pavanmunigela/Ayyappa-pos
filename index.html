@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -91,7 +90,6 @@ button:disabled { opacity: .5; }
 </head>
 
 <body>
-
 <div class="container">
 
 <!-- LOGIN -->
@@ -100,27 +98,21 @@ button:disabled { opacity: .5; }
   <h2>AYYAPPA</h2>
   <h3>ICE CREAM & DAIRY</h3>
   <p>Admin / Staff Login</p>
-
   <input id="email" type="email" placeholder="Email">
   <input id="password" type="password" placeholder="Password">
-
   <button id="loginButton" onclick="loginUser()">LOGIN</button>
   <p id="message"></p>
 </div>
 
 <!-- DASHBOARD -->
 <div id="dashboard" hidden>
-
   <div class="card">
     <h2>🍦 AYYAPPA POS</h2>
     <p id="userEmail"></p>
     <h3 id="userRole"></h3>
-
     <div class="menu">
       <button onclick="showProducts()">Products</button>
-      <button id="categoryMenu" onclick="showCategories()" hidden>
-        Categories
-      </button>
+      <button id="categoryMenu" onclick="showCategories()" hidden>Categories</button>
       <button class="secondary" onclick="logoutUser()">LOGOUT</button>
     </div>
   </div>
@@ -128,72 +120,56 @@ button:disabled { opacity: .5; }
   <!-- PRODUCTS PAGE -->
   <div id="productsPage">
 
-    <!-- ADD / EDIT PRODUCT -->
     <div class="card" id="productFormCard" hidden>
       <h3 id="productFormTitle">Add New Product</h3>
-
       <input type="hidden" id="editProductId">
-
-      <input id="productName" type="text"
-        placeholder="Product Name">
+      <input id="productName" type="text" placeholder="Product Name">
 
       <select id="productCategory">
         <option value="">Select Category</option>
       </select>
 
       <div class="form-grid">
-        <input id="purchasePrice" type="number"
-          min="0" step="0.01" placeholder="Purchase Price">
-
-        <input id="sellingPrice" type="number"
-          min="0" step="0.01" placeholder="Selling Price">
+        <input id="purchasePrice" type="number" min="0" step="0.01" placeholder="Purchase Price">
+        <input id="sellingPrice" type="number" min="0" step="0.01" placeholder="Selling Price">
       </div>
 
-      <input id="productStock" type="number"
-        min="0" step="0.001" placeholder="Opening Stock">
+      <input id="productStock" type="number" min="0" step="0.001" placeholder="Opening Stock">
 
-      <button id="saveProductButton" onclick="saveProduct()">
-        ADD PRODUCT
-      </button>
-
-      <button class="secondary" onclick="cancelEdit()">
-        CANCEL
-      </button>
-
+      <button id="saveProductButton" onclick="saveProduct()">ADD PRODUCT</button>
+      <button class="secondary" onclick="cancelEdit()">CANCEL</button>
       <p id="productMessage"></p>
     </div>
 
     <!-- PRODUCT LIST -->
     <div class="card">
       <h3>Product List</h3>
-      <button class="secondary" onclick="loadProducts()">
-        REFRESH PRODUCTS
-      </button>
+
+      <input
+        id="productSearch"
+        type="search"
+        placeholder="🔍 Search product name..."
+        oninput="searchProducts()"
+      >
+
+      <button class="secondary" onclick="loadProducts()">REFRESH PRODUCTS</button>
       <div id="productList">Loading...</div>
     </div>
-
   </div>
 
   <!-- CATEGORY PAGE -->
   <div id="categoriesPage" hidden>
-
     <div class="card">
       <h3>Add New Category</h3>
-
-      <input id="categoryName" type="text"
-        placeholder="Category Name">
-
+      <input id="categoryName" type="text" placeholder="Category Name">
       <button onclick="addCategory()">ADD CATEGORY</button>
       <p id="categoryMessage"></p>
     </div>
-
     <div class="card">
       <h3>Category List</h3>
       <div id="categoryList"></div>
     </div>
-
   </div>
-
 </div>
 </div>
 
@@ -211,6 +187,7 @@ const supabaseClient = window.supabase.createClient(
 
 let currentRole = "";
 let currentEmail = "";
+let allProducts = [];
 
 function el(id) {
   return document.getElementById(id);
@@ -222,10 +199,8 @@ function showDashboard(role, email) {
 
   el("loginBox").hidden = true;
   el("dashboard").hidden = false;
-
   el("userEmail").textContent = email;
   el("userRole").textContent = role.toUpperCase() + " DASHBOARD";
-
   el("productFormCard").hidden = role !== "admin";
   el("categoryMenu").hidden = role !== "admin";
 
@@ -280,17 +255,14 @@ async function logoutUser() {
 function showProducts() {
   el("productsPage").hidden = false;
   el("categoriesPage").hidden = true;
-
   loadCategories();
   loadProducts();
 }
 
 function showCategories() {
   if (currentRole !== "admin") return;
-
   el("productsPage").hidden = true;
   el("categoriesPage").hidden = false;
-
   loadCategoryList();
 }
 
@@ -331,8 +303,7 @@ async function addCategory() {
   const name = el("categoryName").value.trim();
 
   if (!name) {
-    el("categoryMessage").textContent =
-      "Enter category name.";
+    el("categoryMessage").textContent = "Enter category name.";
     return;
   }
 
@@ -346,9 +317,7 @@ async function addCategory() {
   }
 
   el("categoryName").value = "";
-  el("categoryMessage").textContent =
-    "Category added successfully!";
-
+  el("categoryMessage").textContent = "Category added successfully!";
   loadCategoryList();
   loadCategories();
 }
@@ -395,14 +364,32 @@ async function loadProducts() {
     return;
   }
 
+  allProducts = data || [];
+  displayProducts();
+}
+
+function searchProducts() {
+  displayProducts();
+}
+
+function displayProducts() {
+  const list = el("productList");
+  const searchText = el("productSearch").value.trim().toLowerCase();
+
   list.replaceChildren();
 
-  if (!data || data.length === 0) {
-    list.textContent = "No products added yet.";
+  const filteredProducts = allProducts.filter(product =>
+    (product.name || "").toLowerCase().includes(searchText)
+  );
+
+  if (filteredProducts.length === 0) {
+    list.textContent = searchText
+      ? "No matching products found."
+      : "No products added yet.";
     return;
   }
 
-  data.forEach(product => {
+  filteredProducts.forEach(product => {
     const item = document.createElement("div");
     item.className = "product";
 
@@ -449,8 +436,7 @@ async function saveProduct() {
   const stock = el("productStock").value;
 
   if (!name || purchase === "" || selling === "" || stock === "") {
-    el("productMessage").textContent =
-      "Please fill all product details.";
+    el("productMessage").textContent = "Please fill all product details.";
     return;
   }
 
@@ -466,8 +452,7 @@ async function saveProduct() {
     sellingNumber < 0 ||
     stockNumber < 0
   ) {
-    el("productMessage").textContent =
-      "Enter valid non-negative numbers.";
+    el("productMessage").textContent = "Enter valid non-negative numbers.";
     return;
   }
 
@@ -559,7 +544,7 @@ async function deleteProduct(id) {
   }
 
   alert("Product deleted successfully.");
-  loadProducts();
+  await loadProducts();
 }
 </script>
 

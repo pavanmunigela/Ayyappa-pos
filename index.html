@@ -474,6 +474,35 @@ function safe(s){
  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
+async function loadSalesHistory(){
+ const box=document.getElementById("salesHistory");
+ box.innerHTML="Loading...";
+
+ const {data,error}=await db.from("sales")
+ .select("invoice_number,total_amount,cash_amount,upi_amount,created_at")
+ .order("created_at",{ascending:false})
+ .limit(50);
+
+ if(error){
+  box.innerText="History error: "+error.message;
+  return;
+ }
+
+ if(!data || !data.length){
+  box.innerText="Sales records levu";
+  return;
+ }
+
+ box.innerHTML=data.map(s=>`
+  <div class="product">
+   <b>Invoice: ${safe(s.invoice_number||"")}</b>
+   <p>Date: ${new Date(s.created_at).toLocaleString()}</p>
+   <p>Total: ₹${Number(s.total_amount||0).toFixed(2)}</p>
+   <p>Cash: ₹${Number(s.cash_amount||0).toFixed(2)}</p>
+   <p>UPI: ₹${Number(s.upi_amount||0).toFixed(2)}</p>
+  </div>
+ `).join("");
+}
 
 db.auth.getSession().then(({data})=>{
  if(data.session)openApp(data.session.user);

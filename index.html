@@ -23,7 +23,7 @@ button{background:#1d4ed8;color:white;border:0;font-weight:bold}
 .small{font-size:13px;color:#555}
 #message{padding:10px;color:#b91c1c}
 #receipt{display:none}
-@media print{
+@media print{l}
 body *{visibility:hidden}
 #receipt,#receipt *{visibility:visible}
 #receipt{display:block;position:absolute;left:0;top:0;width:100%;padding:15px}
@@ -128,9 +128,10 @@ let currentRole = "";
 let products = [];
 let cart = [];
 
-function msg(t){
+function msg(t)
  document.getElementById("message").innerText=t;
-}
+ }
+ 
 
 async function login(){
  const email=document.getElementById("email").value.trim();
@@ -164,7 +165,7 @@ async function logout(){
  location.reload();
 }
 
-6 showSection(id){
+function showSection(id){
  ["productsSection","billingSection","historySection"].forEach(x=>
   document.getElementById(x).classList.add("hidden"));
  document.getElementById(id).classList.remove("hidden");

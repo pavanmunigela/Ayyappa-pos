@@ -76,7 +76,7 @@ body *{visibility:hidden}
 <input id="newPurchase" type="number" placeholder="Purchase price">
 <input id="newSelling" type="number" placeholder="Selling price">
 <input id="newStock" type="number" placeholder="Opening stock">
-<button class="green" onclick="addProduct()">SAVE PRODUCT</button>
+<button 3="green" onclick="addProduct()">SAVE PRODUCT</button>
 </div>
 </div>
 <div id="billingSection" class="card hidden">
@@ -94,6 +94,13 @@ body *{visibility:hidden}
 <p id="paymentMessage" class="small"></p>
 <button class="green" onclick="completeSale()">COMPLETE BILL</button>
 </div>
+
+<div id="historySection" class="card hidden">
+<h3>Sales History</h3>
+<button onclick="loadSalesHistory()">REFRESH HISTORY</button>
+<div id="salesHistory"></div>
+</div>
+
 </div>
 </main>
 <div id="receipt">

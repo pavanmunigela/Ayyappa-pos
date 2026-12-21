@@ -119,30 +119,20 @@ button{background:#1d4ed8;color:white;border:0;font-weight:bold}
 <div id="salesHistory"></div>
 </div>
 </main>
-<div id="receipt">
-function renderCart(){
- document.getElementById("cart").innerHTML=cart.map(x=>`
- <div class="product">
- ${safe(x.name)} - ₹${x.price}
- <div class="row">
- <button class="gray" onclick="changeQty(${x.product_id},-1)">−</button>
- <b>${x.quantity}</b>
- <button onclick="changeQty(${x.product_id},1)">+</button>
- <b>₹${(x.price*x.quantity).toFixed(2)}</b>
- </div>
- </div>`).join("")||"No items selected";
- document.getElementById("total").innerText=cart.reduce((s,x)=>s+x.price*x.quantity,0).toFixed(2);
- paymentChanged();
-}
 
-function paymentChanged(){
- const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
- const cash=Number(document.getElementById("cash").value||0);
- const upi=Number(document.getElementById("upi").value||0);
- document.getElementById("paymentMessage").innerText=
- "Balance: ₹"+(total-cash-upi).toFixed(2);
-}
-             </script>
+<div id="receipt">
+<h2 style="text-align:center">AYYAPPA ICE CREAM & DAIRY</h2>
+<p style="text-align:center">Kinwat - Ambedkar Chowk</p>
+<hr>
+<p>Invoice: <span id="receiptInvoice"></span></p>
+<p>Date: <span id="receiptDate"></span></p>
+<div id="receiptItems"></div>
+<hr>
+<h3>Total: ₹<span id="receiptTotal"></span></h3>
+<p>Cash: ₹<span id="receiptCash"></span></p>
+<p>UPI: ₹<span id="receiptUpi"></span></p>
+<p style="text-align:center">Thank You! Visit Again</p>
+</div>
  
 <script>
 async function completeSale(){

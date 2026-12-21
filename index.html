@@ -54,6 +54,13 @@ body *{visibility:hidden}
 </div>
 </div>
 
+<div id="adminMenu" class="card hidden">
+<h3>ADMIN DASHBOARD</h3>
+<button onclick="showSection('productsSection')">Products</button>
+<button onclick="showSection('billingSection')">Billing</button>
+<button onclick="showSection('historySection'); loadSalesHistory()">Sales History</button>
+</div>
+
 <div id="staffMenu" class="card hidden">
 <h3>STAFF DASHBOARD</h3>
 <button onclick="showSection('productsSection')">Products</button>
@@ -65,12 +72,7 @@ body *{visibility:hidden}
 <button onclick="loadProducts()">REFRESH PRODUCTS</button>
 <div id="productList"></div>
 <div id="addProductBox" class="hidden">
-<hr><div id="adminMenu" class="card hidden">
-<h3>ADMIN DASHBOARD</h3>
-<button onclick="showSection('productsSection')">Products</button>
-<button onclick="showSection('billingSection')">Billing</button>
-<button onclick="showSection('historySection'); loadSalesHistory()">Sales History</button>
-</div>
+<hr>
 <h3>Add Product</h3>
 <input id="newName" placeholder="Product name">
 <input id="newPurchase" type="number" placeholder="Purchase price">

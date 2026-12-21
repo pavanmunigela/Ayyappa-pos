@@ -94,7 +94,7 @@ button{background:#1d4ed8;color:white;border:0;font-weight:bold}
 <input id="newPurchase" type="number" placeholder="Purchase price">
 <input id="newSelling" type="number" placeholder="Selling price">
 <input id="newStock" type="number" placeholder="Opening stock">
-<button 3="green" onclick="addProduct()">SAVE PRODUCT</button>
+<button class="green" onclick="addProduct()">SAVE PRODUCT</button>
 </div>
 </div>
 <div id="billingSection" class="card hidden">
@@ -118,9 +118,127 @@ button{background:#1d4ed8;color:white;border:0;font-weight:bold}
 <button onclick="loadSalesHistory()">REFRESH HISTORY</button>
 <div id="salesHistory"></div>
 </div>
-
-</div>
 </main>
+<div id="receipt">
+function renderCart(){
+ document.getElementById("cart").innerHTML=cart.map(x=>`
+ <div class="product">
+ ${safe(x.name)} - ₹${x.price}
+ <div class="row">
+ <button class="gray" onclick="changeQty(${x.product_id},-1)">−</button>
+ <b>${x.quantity}</b>
+ <button onclick="changeQty(${x.product_id},1)">+</button>
+ <b>₹${(x.price*x.quantity).toFixed(2)}</b>
+ </div>
+ </div>`).join("")||"No items selected";
+ document.getElementById("total").innerText=cart.reduce((s,x)=>s+x.price*x.quantity,0).toFixed(2);
+ paymentChanged();
+}
+
+function paymentChanged(){
+ const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
+ const cash=Number(document.getElementById("cash").value||0);
+ const upi=Number(document.getElementById("upi").value||0);
+ document.getElementById("paymentMessage").innerText=
+ "Balance: ₹"+(total-cash-upi).toFixed(2);
+}
+             </script>
+ 
+<script>
+async function completeSale(){
+ if(!cart.length){alert("Products select cheyandi");return;}
+ const total=cart.reduce((s,x)=>s+x.price*x.quantity,0);
+ const cash=Number(document.getElementById("cash").value||0);
+ const upi=Number(document.getElementById("upi").value||0);
+ if(cash<0||upi<0||Math.abs(cash+upi-total)>0.01){
+  alert("Cash + UPI amount total ki equal undali");return;
+ }
+ const items=cart.map(x=>({
+  product_id:x.product_id,
+  quantity:x.quantity
+ }));
+ const {data,error}=await db.rpc("create_pos_sale",{
+  p_items:items,
+  p_cash_amount:cash,
+  p_upi_amount:upi
+ });
+ if(error){alert("Sale error: "+error.message);return;}
+ const sale=Array.isArray(data)?data[0]:data;
+ if(!sale){alert("Sale response dorakaledu");return;}
+ document.getElementById("receiptInvoice").innerText=sale.invoice_number||sale.sale_id;
+ document.getElementById("receiptDate").innerText=new Date().toLocaleString();
+ document.getElementById("receiptItems").innerHTML=cart.map(x=>
+  `<p>${safe(x.name)} × ${x.quantity} = ₹${(x.price*x.quantity).toFixed(2)}</p>`
+ ).join("");
+ document.getElementById("receiptTotal").innerText=total.toFixed(2);
+ document.getElementById("receiptCash").innerText=cash.toFixed(2);
+ document.getElementById("receiptUpi").innerText=upi.toFixed(2);
+ cart=[];
+ renderCart();
+ document.getElementById("cash").value=0;
+ document.getElementById("upi").value=0;
+ await loadProducts();
+ window.print();
+}
+
+async function addProduct(){
+ const name=document.getElementById("newName").value.trim();
+ const purchase=Number(document.getElementById("newPurchase").value);
+ const selling=Number(document.getElementById("newSelling").value);
+ const stock=Number(document.getElementById("newStock").value);
+ if(!name||purchase<0||selling<0||stock<0){
+  alert("Correct details enter cheyandi");return;
+ }
+ const {error}=await db.from("products").insert({
+  name,
+  purchase_price:purchase,
+  selling_price:selling,
+  stock
+ });
+ if(error){alert(error.message);return;}
+ alert("Product added");
+ ["newName","newPurchase","newSelling","newStock"].forEach(x=>
+  document.getElementById(x).value="");
+ await loadProducts();
+}
+
+async function editProduct(id){
+ const p=products.find(x=>x.id===id);
+ const name=prompt("Product name",p.name);
+ if(name===null)return;
+ const selling=prompt("Selling price",p.selling_price);
+ if(selling===null)return;
+ const purchase=prompt("Purchase price",p.purchase_price);
+ if(purchase===null)return;
+ const {error}=await db.from("products").update({
+  name:name.trim(),
+  selling_price:Number(selling),
+  purchase_price:Number(purchase)
+ }).eq("id",id);
+ if(error){alert(error.message);return;}
+ await loadProducts();
+}
+
+async function deleteProduct(id){
+ if(!confirm("Ee product delete cheyyala?"))return;
+ const {error}=await db.from("products").delete().eq("id",id);
+ if(error){alert(error.message);return;}
+ await loadProducts();
+}
+
+function safe(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+db.auth.getSession().then(({data})=>{
+ if(data.session)openApp(data.session.user);
+});
+</script>
+</body>
+</html>
+
 <div id="receipt">
 <h2 style="text-align:center">AYYAPPA ICE CREAM & DAIRY</h2>
 <p style="text-align:center">Kinwat - Ambedkar Chowk</p>
@@ -144,9 +262,9 @@ let currentRole = "";
 let products = [];
 let cart = [];
 
-function msg(t)
+function msg(t){
  document.getElementById("message").innerText=t;
- }
+}
  
 
 async function login(){

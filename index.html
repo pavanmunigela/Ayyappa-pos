@@ -254,6 +254,8 @@ const db = window.supabase.createClient(
   SUPABASE_KEY
 );
 
+
+
 let currentUser = null;
 let currentRole = null;
 let products = [];
@@ -280,9 +282,18 @@ async function login() {
     message.textContent = error.message;
     return;
   }
+currentUser = data.user;
 
-  currentUser = data.user;
-  await checkUserRole();
+const { data: testData, error: testError } =
+  await db.from("products").select("id").limit(1);
+
+if (testError) {
+  message.textContent = "Database Test: " + testError.message;
+  return;
+}
+
+message.textContent = "API Key Working. Products access OK.";
+  
 }
 
 async function checkUserRole() {

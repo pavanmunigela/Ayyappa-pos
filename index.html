@@ -194,8 +194,7 @@ button.gray {
       <h3>Billing</h3>
       <div id="cart"></div>
 
-      <h3 id="total">Total: ₹0.00</h3>
-
+      <h3>Total: ₹<span id="total">0.00</span></h3>
       <label>Cash</label>
       <input id="cash" type="number" min="0"
              value="0" oninput="paymentChanged()">
@@ -260,7 +259,7 @@ button.gray {
 const SUPABASE_URL =
   "https://kxcqhraqgpwcsdzejmxc.supabase.co";
 
-const SUPABASE_KEY = "PASTE_YOUR_EXISTING_ANON_KEY";
+const SUPABASE_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt4Y3FocmFxZ3B3Y3NkemVqbXhjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NTM0ODUsImV4cCI6MjExMzMyOTQ4NX0.xSnKKayBVjINSv-FADw6zKp8IDSm04rIuu57kt3vQmQ
 
 const db = window.supabase.createClient(
   SUPABASE_URL,

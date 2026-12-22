@@ -245,5 +245,116 @@ th, td {
   <hr>
   <p style="text-align:center">Thank You! Visit Again</p>
 </div>
+<script>
+const SUPABASE_URL = "https://kxcqhraqgpwcsdzejmxc.supabase.co";
+const SUPABASE_KEY = "sb_publishable_o6c-Fds-Q6OcL1e8e3jUhA_HZ2Zhd_VI";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentUser = null;
+let currentRole = null;
+let products = [];
+let cart = [];
+
+async function login() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  const message = document.getElementById("loginMessage");
+  message.textContent = "Please wait...";
+
+  if (!email || !password) {
+    message.textContent = "Enter Email and Password";
+    return;
+  }
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    message.textContent = error.message;
+    return;
+  }
+
+  currentUser = data.user;
+  await checkUserRole();
+}
+
+async function checkUserRole() {
+  const { data, error } = await db.rpc("get_my_role");
+
+  if (error) {
+    document.getElementById("loginMessage").textContent =
+      "Role error: " + error.message;
+    return;
+  }
+
+  currentRole = data;
+
+  if (Array.isArray(data)) {
+    currentRole = data[0]?.role || data[0];
+  }
+
+  if (typeof currentRole === "object" && currentRole !== null) {
+    currentRole = currentRole.role;
+  }
+
+  if (currentRole !== "Admin" && currentRole !== "Staff" &&
+      currentRole !== "admin" && currentRole !== "staff") {
+    document.getElementById("loginMessage").textContent =
+      "Admin / Staff role not found";
+    return;
+  }
+
+  currentRole = String(currentRole).toLowerCase();
+  showDashboard();
+}
+
+function showDashboard() {
+  document.getElementById("loginScreen").classList.add("hidden");
+  document.getElementById("appScreen").classList.remove("hidden");
+
+  document.getElementById("welcome").textContent =
+    "Welcome " + currentRole.toUpperCase();
+
+  const admin = currentRole === "admin";
+
+  document.getElementById("adminProducts").classList.toggle("hidden", !admin);
+  document.getElementById("salesHistoryCard").classList.toggle("hidden", !admin);
+
+  loadProducts();
+}
+
+async function logout() {
+  await db.auth.signOut();
+
+  currentUser = null;
+  currentRole = null;
+  products = [];
+  cart = [];
+
+  document.getElementById("appScreen").classList.add("hidden");
+  document.getElementById("loginScreen").classList.remove("hidden");
+  document.getElementById("loginMessage").textContent = "";
+  document.getElementById("email").value = "";
+  document.getElementById("password").value = "";
+}
+
+async function restoreSession() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error || !data.session) return;
+
+  currentUser = data.session.user;
+  await checkUserRole();
+}
+
+restoreSession();
+</script>
 </body>
 </html>

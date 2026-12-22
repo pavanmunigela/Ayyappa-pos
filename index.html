@@ -282,6 +282,8 @@ async function login() {
     return;
   }
 currentUser = data.user;
+await checkUserRole();
+}
 
 const { data: testData, error: testError } =
   await db.from("products").select("id").limit(1);

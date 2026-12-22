@@ -352,9 +352,8 @@ async function checkUserRole() {
     showMessage("Admin / Staff role not found");
     return;
   }
-
-  currentRole = role;
-  showDashboard();
+currentRole = role;
+showDashboard();
 }
 
 function showDashboard() {
@@ -370,9 +369,12 @@ function showDashboard() {
   document.getElementById("salesHistoryCard")
     .classList.toggle("hidden", currentRole !== "admin");
 
+  document.getElementById("dailyCashCard")
+    .classList.toggle("hidden", currentRole !== "admin");
+
   loadProducts();
 }
-
+  
 async function logout() {
   await db.auth.signOut();
 

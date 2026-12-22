@@ -206,9 +206,10 @@ button.gray {
 
       <p id="paymentMessage" class="small"></p>
 
-      <button class="success"
-              onclick="completeSale()">
-        COMPLETE SALE & PRINT
+      <button id="completeSaleButton"
+        class="success"
+        onclick="completeSale()">
+  COMPLETE SALE & PRINT
       </button>
     </div>
 
@@ -725,6 +726,169 @@ function paymentChanged() {
   } else {
     message.textContent = "Payment Complete";
   }
+}
+
+</script>
+
+<script>
+
+// COMPLETE SALE
+async function completeSale() {
+  if (currentRole !== "admin" && currentRole !== "staff") {
+    alert("Login required");
+    return;
+  }
+
+  if (!cart.length) {
+    alert("Cart is empty");
+    return;
+  }
+
+  const cash = Number(document.getElementById("cash").value || 0);
+  const upi = Number(document.getElementById("upi").value || 0);
+
+  if (!Number.isFinite(cash) || !Number.isFinite(upi) ||
+      cash < 0 || upi < 0) {
+    alert("Invalid payment amount");
+    return;
+  }
+
+  const total = cart.reduce((sum, item) =>
+    sum + Number(item.price) * Number(item.quantity), 0
+  );
+
+  if (Math.abs((cash + upi) - total) > 0.01) {
+    alert("Cash + UPI amount must equal Total");
+    return;
+  }
+
+  const items = cart.map(item => ({
+    product_id: item.id,
+    quantity: item.quantity
+  }));
+
+  const saleButton = document.getElementById("completeSaleButton");
+  if (saleButton) saleButton.disabled = true;
+
+  document.getElementById("paymentMessage").textContent =
+    "Processing sale...";
+
+  try {
+    const { data, error } = await db.rpc("create_pos_sale", {
+      p_items: items,
+      p_cash_amount: cash,
+      p_upi_amount: upi
+    });
+
+    if (error) {
+      alert("Sale Error: " + error.message);
+      document.getElementById("paymentMessage").textContent =
+        "Sale failed";
+      return;
+    }
+
+    let sale = Array.isArray(data) ? data[0] : data;
+
+    if (!sale || !sale.invoice_number) {
+      alert("Sale response is invalid. Contact Admin.");
+      return;
+    }
+
+    document.getElementById("receiptInvoice").textContent =
+      sale.invoice_number;
+
+    document.getElementById("receiptDate").textContent =
+      new Date().toLocaleString("en-IN");
+
+    document.getElementById("receiptItems").innerHTML =
+      cart.map(item => `
+        <div>
+          ${escapeHTML(item.name)} × ${item.quantity}
+          <span>₹${(
+            Number(item.price) * Number(item.quantity)
+          ).toFixed(2)}</span>
+        </div>
+      `).join("");
+
+    document.getElementById("receiptTotal").textContent =
+      Number(sale.total_amount).toFixed(2);
+
+    document.getElementById("receiptCash").textContent =
+      cash.toFixed(2);
+
+    document.getElementById("receiptUPI").textContent =
+      upi.toFixed(2);
+
+    document.getElementById("receipt").classList.remove("hidden");
+
+    cart = [];
+    document.getElementById("cash").value = "";
+    document.getElementById("upi").value = "";
+
+    renderCart();
+    await loadProducts();
+
+    alert("Sale completed successfully");
+
+    window.print();
+
+  } catch (err) {
+    alert("Unexpected Error: " + err.message);
+  } finally {
+    if (saleButton) saleButton.disabled = false;
+  }
+}
+
+</script>
+  
+<script>
+
+// LOAD SALES HISTORY - ADMIN ONLY
+async function loadSalesHistory() {
+  if (currentRole !== "admin") {
+    alert("Admin only");
+    return;
+  }
+
+  const box = document.getElementById("salesHistory");
+
+  box.textContent = "Loading sales...";
+
+  const { data, error } = await db
+    .from("sales")
+    .select(
+      "id,invoice_number,customer_name,total_amount,payment_method,created_at,cash_amount,upi_amount"
+    )
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    box.textContent = "Sales Error: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.textContent = "No sales found";
+    return;
+  }
+
+  box.innerHTML = data.map(sale => `
+    <div class="product">
+      <b>Invoice: ${escapeHTML(sale.invoice_number)}</b>
+
+      <p>Date: ${new Date(sale.created_at).toLocaleString("en-IN")}</p>
+
+      <p>Customer: ${escapeHTML(sale.customer_name || "Walk-in")}</p>
+
+      <p>Total: ₹${Number(sale.total_amount).toFixed(2)}</p>
+
+      <p>Cash: ₹${Number(sale.cash_amount || 0).toFixed(2)}</p>
+
+      <p>UPI: ₹${Number(sale.upi_amount || 0).toFixed(2)}</p>
+
+      <p>Payment: ${escapeHTML(sale.payment_method || "N/A")}</p>
+    </div>
+  `).join("");
 }
 
 </script>

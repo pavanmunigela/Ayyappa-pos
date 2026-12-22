@@ -235,8 +235,6 @@ db.auth.getSession().then(({data})=>{
  if(data.session)openApp(data.session.user);
 });
 </script>
-</body>
-</html>
 
 <div id="receipt">
 <h2 style="text-align:center">AYYAPPA ICE CREAM & DAIRY</h2>
@@ -251,7 +249,7 @@ db.auth.getSession().then(({data})=>{
 <p>UPI: ₹<span id="receiptUpi"></span></p>
 <p style="text-align:center">Thank You! Visit Again</p>
 </div>
- 
+
 <script>
 const SUPABASE_URL = "https://kxcqhraqgpwcsdzejmxc.supabase.co";
 const SUPABASE_KEY = "sb_publishable_o6c-Fds-Q6OcL1e8e3jUhA_H2Zhd_VI";

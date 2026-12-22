@@ -727,5 +727,39 @@ async function completeSale() {
   alert("Sale completed successfully!");
 }
 </script>
+<script>
+// SALES HISTORY
+async function loadSalesHistory() {
+  const box = document.getElementById("salesHistory");
+
+  box.innerHTML = "Loading sales history...";
+
+  const { data, error } = await db
+    .from("sales")
+    .select("invoice_number,total_amount,cash_amount,upi_amount,created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    box.innerHTML = "History Error: " + escapeHTML(error.message);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.innerHTML = "No sales found";
+    return;
+  }
+
+  box.innerHTML = data.map(sale => `
+    <div class="product">
+      <b>Invoice: ${escapeHTML(sale.invoice_number)}</b>
+      <p>Date: ${new Date(sale.created_at).toLocaleString()}</p>
+      <p>Total: ₹${sale.total_amount}</p>
+      <p>Cash: ₹${sale.cash_amount}</p>
+      <p>UPI: ₹${sale.upi_amount}</p>
+    </div>
+  `).join("");
+}
+    </script>
 </body>
 </html>

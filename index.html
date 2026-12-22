@@ -242,9 +242,21 @@ button.gray {
       <button onclick="addProduct()">ADD PRODUCT</button>
       <div id="adminProductList"></div>
     </div>
+  <div id="dailyCashCard" class="card hidden">
+  <h3>Daily Cash Report</h3>
 
+  <label>Opening Balance</label>
+  <input id="openingBalance" type="number" min="0" value="0">
+
+  <button class="success" onclick="loadDailyCashReport()">
+    VIEW DAILY REPORT
+  </button>
+
+  <div id="dailyCashReport"></div>
+  </div>
     <div id="salesHistoryCard" class="card hidden">
-      <h3>Sales History</h3>
+
+     <h3>Sales History</h3>
       <button onclick="loadSalesHistory()">REFRESH HISTORY</button>
       <div id="salesHistory"></div>
     </div>

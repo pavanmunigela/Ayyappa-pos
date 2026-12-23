@@ -1117,6 +1117,50 @@ async function loadDailyCashReport() {
     box.textContent = "Report Error: " + error.message;
   }
 }
+// ADD DAILY EXPENSE
+async function addExpense() {
+  if (currentRole !== "admin") {
+    alert("Admin only");
+    return;
+  }
+
+  const name = document.getElementById("expenseName").value.trim();
+  const amount = Number(
+    document.getElementById("expenseAmount").value
+  );
+  const notes = document.getElementById("expenseNotes").value.trim();
+
+  const message = document.getElementById("expenseMessage");
+
+  if (!name || !Number.isFinite(amount) || amount <= 0) {
+    message.textContent = "Enter valid expense name and amount";
+    return;
+  }
+
+  const today = new Date().toLocaleDateString("en-CA");
+
+  message.textContent = "Saving expense...";
+
+  const { error } = await db
+    .from("expenses")
+    .insert([{
+      expense_name: name,
+      amount: amount,
+      notes: notes,
+      expense_date: today
+    }]);
+
+  if (error) {
+    message.textContent = "Expense Error: " + error.message;
+    return;
+  }
+
+  document.getElementById("expenseName").value = "";
+  document.getElementById("expenseAmount").value = "";
+  document.getElementById("expenseNotes").value = "";
+
+  message.textContent = "Expense added successfully!";
+}
 
 </script>
 </body>

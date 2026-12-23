@@ -447,9 +447,48 @@ function showDashboard() {
     .classList.toggle("hidden", currentRole !== "admin");
   document.getElementById("expenseCard")
   .classList.toggle("hidden", currentRole !== "admin");
+    document.getElementById("menuAdminProducts")
+  .classList.toggle("hidden", currentRole !== "admin");
+
+document.getElementById("menuDailyCash")
+  .classList.toggle("hidden", currentRole !== "admin");
+
+document.getElementById("menuSalesHistory")
+  .classList.toggle("hidden", currentRole !== "admin");
+
+document.getElementById("menuExpenses")
+  .classList.toggle("hidden", currentRole !== "admin");
   loadProducts();
+  showSection("productsSection");
 }
-  
+  function showSection(sectionId) {
+  const sections = [
+    "productsSection",
+    "billingSection",
+    "adminProducts",
+    "dailyCashCard",
+    "salesHistoryCard",
+    "expenseCard"
+  ];
+
+  sections.forEach(function(id) {
+    document.getElementById(id).classList.add("hidden");
+  });
+
+  const selected = document.getElementById(sectionId);
+
+  if (!selected) return;
+
+  if (
+    currentRole !== "admin" &&
+    sectionId !== "productsSection" &&
+    sectionId !== "billingSection"
+  ) {
+    return;
+  }
+
+  selected.classList.remove("hidden");
+  }
 async function logout() {
   await db.auth.signOut();
 

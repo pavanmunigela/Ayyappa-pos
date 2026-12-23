@@ -920,8 +920,10 @@ async function loadSalesHistory() {
   `).join("");
 }
 // DAILY CASH REPORT - ADMIN ONLY
+
+// DAILY CASH & PROFIT REPORT - ADMIN ONLY
 async function loadDailyCashReport() {
-   if (currentRole !== "admin") {
+  if (currentRole !== "admin") {
     alert("Admin only");
     return;
   }
@@ -938,65 +940,162 @@ async function loadDailyCashReport() {
 
   box.textContent = "Loading daily report...";
 
-  const now = new Date();
-  const start = new Date(
-    now.getFullYear(), now.getMonth(), now.getDate()
-  );
-  const end = new Date(
-    now.getFullYear(), now.getMonth(), now.getDate() + 1
-  );
+  try {
+    const now = new Date();
 
-  const { data: sales, error: salesError } = await db
-    .from("sales")
-    .select("cash_amount, upi_amount")
-    .gte("created_at", start.toISOString())
-    .lt("created_at", end.toISOString());
+    const start = new Date(
+      now.getFullYear(), now.getMonth(), now.getDate()
+    );
 
-  if (salesError) {
-    box.textContent = "Sales Error: " + salesError.message;
-    return;
+    const end = new Date(
+      now.getFullYear(), now.getMonth(), now.getDate() + 1
+    );
+
+    const today = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0")
+    ].join("-");
+
+    // TODAY SALES
+    const { data: sales, error: salesError } = await db
+      .from("sales")
+      .select("id, cash_amount, upi_amount")
+      .gte("created_at", start.toISOString())
+      .lt("created_at", end.toISOString());
+
+    if (salesError) throw salesError;
+
+    const cashSales = (sales || []).reduce(
+      (sum, s) => sum + Number(s.cash_amount || 0), 0
+    );
+
+    const onlineSales = (sales || []).reduce(
+      (sum, s) => sum + Number(s.upi_amount || 0), 0
+    );
+
+    const totalSales = cashSales + onlineSales;
+
+    // TODAY SALE ITEMS
+    const saleIds = (sales || []).map(s => s.id);
+
+    let purchaseCost = 0;
+    let grossProfit = 0;
+
+    if (saleIds.length > 0) {
+      const { data: items, error: itemsError } = await db
+        .from("sale_items")
+        .select("product_id, quantity, subtotal")
+        .in("sale_id", saleIds);
+
+      if (itemsError) throw itemsError;
+
+      const productIds = [
+        ...new Set((items || []).map(i => i.product_id))
+      ];
+
+      let products = [];
+
+      if (productIds.length > 0) {
+        const { data, error } = await db
+          .from("products")
+          .select("id, purchase_price")
+          .in("id", productIds);
+
+        if (error) throw error;
+        products = data || [];
+      }
+
+      const productMap = new Map(
+        products.map(p => [
+          String(p.id),
+          Number(p.purchase_price || 0)
+        ])
+      );
+
+      for (const item of (items || [])) {
+        const cost = productMap.get(String(item.product_id));
+
+        if (cost === undefined) {
+          throw new Error(
+            "Purchase price missing for product ID " + item.product_id
+          );
+        }
+
+        purchaseCost += Number(item.quantity || 0) * cost;
+        grossProfit +=
+          Number(item.subtotal || 0) -
+          Number(item.quantity || 0) * cost;
+      }
+    }
+
+    // TODAY EXPENSES
+    const { data: expenses, error: expenseError } = await db
+      .from("expenses")
+      .select("amount")
+      .eq("expense_date", today);
+
+    if (expenseError) throw expenseError;
+
+    const totalExpenses = (expenses || []).reduce(
+      (sum, e) => sum + Number(e.amount || 0), 0
+    );
+
+    const netProfit = grossProfit - totalExpenses;
+
+    const closing = opening + cashSales - totalExpenses;
+
+    // DISPLAY REPORT
+    box.innerHTML = `
+      <hr>
+      <h3>Daily Sales & Profit Report</h3>
+
+      <p>Report Date: ${today}</p>
+
+      <p>Opening Balance:
+        ₹${opening.toFixed(2)}
+      </p>
+
+      <p>Cash Sales:
+        ₹${cashSales.toFixed(2)}
+      </p>
+
+      <p>UPI Sales:
+        ₹${onlineSales.toFixed(2)}
+      </p>
+
+      <p>Total Sales:
+        ₹${totalSales.toFixed(2)}
+      </p>
+
+      <p>Product Purchase Cost:
+        ₹${purchaseCost.toFixed(2)}
+      </p>
+
+      <h3>Gross Profit:
+        ₹${grossProfit.toFixed(2)}
+      </h3>
+
+      <p>Total Expenses:
+        ₹${totalExpenses.toFixed(2)}
+      </p>
+
+      <h3>Net Profit:
+        ₹${netProfit.toFixed(2)}
+      </h3>
+
+      <hr>
+
+      <h3>Closing Cash:
+        ₹${closing.toFixed(2)}
+      </h3>
+    `;
+
+  } catch (error) {
+    box.textContent = "Report Error: " + error.message;
   }
-
-  const today = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0")
-  ].join("-");
-
-  const { data: expenses, error: expenseError } = await db
-    .from("expenses")
-    .select("amount")
-    .eq("expense_date", today);
-
-  if (expenseError) {
-    box.textContent = "Expenses Error: " + expenseError.message;
-    return;
-  }
-
-  const cashSales = (sales || []).reduce(
-    (sum, s) => sum + Number(s.cash_amount || 0), 0
-  );
-
-  const onlineSales = (sales || []).reduce(
-    (sum, s) => sum + Number(s.upi_amount || 0), 0
-  );
-
-  const totalExpenses = (expenses || []).reduce(
-    (sum, e) => sum + Number(e.amount || 0), 0
-  );
-
-  const closing = opening + cashSales - totalExpenses;
-
-  box.innerHTML = `
-    <hr>
-    <p>Report Date: ${today}</p>
-    <p>Opening Balance: ₹${opening.toFixed(2)}</p>
-    <p>Cash Sales: ₹${cashSales.toFixed(2)}</p>
-    <p>UPI Sales: ₹${onlineSales.toFixed(2)}</p>
-    <p>Total Expenses: ₹${totalExpenses.toFixed(2)}</p>
-    <h3>Closing Cash: ₹${closing.toFixed(2)}</h3>
-  `;
 }
+
 </script>
 </body>
 </html>

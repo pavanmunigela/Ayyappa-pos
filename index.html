@@ -260,6 +260,28 @@ button.gray {
       <button onclick="loadSalesHistory()">REFRESH HISTORY</button>
       <div id="salesHistory"></div>
     </div>
+    <div id="expenseCard" class="card hidden">
+  <h3>Daily Expenses</h3>
+
+  <label>Expense Name</label>
+  <input id="expenseName" type="text"
+    placeholder="Enter expense name">
+
+  <label>Amount</label>
+  <input id="expenseAmount" type="number"
+    min="0.01" step="0.01"
+    placeholder="Enter amount">
+
+  <label>Notes</label>
+  <input id="expenseNotes" type="text"
+    placeholder="Optional notes">
+
+  <button onclick="addExpense()">
+    ADD EXPENSE
+  </button>
+
+  <div id="expenseMessage"></div>
+    </div>
 
   </main>
 </div>

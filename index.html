@@ -921,8 +921,7 @@ async function loadSalesHistory() {
 }
 // DAILY CASH REPORT - ADMIN ONLY
 async function loadDailyCashReport() {
- alert("Daily Report Button Working"); 
-  if (currentRole !== "admin") {
+   if (currentRole !== "admin") {
     alert("Admin only");
     return;
   }

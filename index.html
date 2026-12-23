@@ -165,7 +165,34 @@ button.gray {
     border-top: 1px dashed black;
   }
 }
-  
+  .dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.dashboard-grid button {
+  min-height: 65px;
+  width: 100%;
+  font-size: 14px;
+  font-weight: bold;
+  border-radius: 10px;
+  cursor: pointer;
+  padding: 12px;
+}
+
+@media (max-width: 400px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .dashboard-grid button {
+    font-size: 12px;
+    min-height: 60px;
+  }
+}
 </style>
 </head>
 
@@ -197,6 +224,31 @@ button.gray {
     <div class="card">
       <h3 id="welcome"></h3>
     </div>
+
+<div id="dashboardMenu" class="card">
+  <h3>Dashboard Menu</h3>
+
+  <div class="dashboard-grid">
+    <button onclick="showSection('productsSection')">PRODUCTS</button>
+    <button onclick="showSection('billingSection')">BILLING</button>
+
+    <button id="menuAdminProducts" onclick="showSection('adminProducts')">
+      ADMIN PRODUCTS
+    </button>
+
+    <button id="menuDailyCash" onclick="showSection('dailyCashCard')">
+      DAILY CASH REPORT
+    </button>
+
+    <button id="menuSalesHistory" onclick="showSection('salesHistoryCard')">
+      SALES HISTORY
+    </button>
+
+    <button id="menuExpenses" onclick="showSection('expenseCard')">
+      DAILY EXPENSES
+    </button>
+  </div>
+</div>
 
     <div id="productsSection" class="card">
       <h3>Products</h3>

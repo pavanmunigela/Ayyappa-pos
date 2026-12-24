@@ -167,13 +167,13 @@ button.gray {
 }
   .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   margin-top: 15px;
 }
 
 .dashboard-grid button {
-  min-height: 65px;
+  min-height: 110px;
   width: 100%;
   font-size: 14px;
   font-weight: bold;
@@ -184,16 +184,16 @@ button.gray {
 
 @media (max-width: 400px) {
   .dashboard-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
   }
 
   .dashboard-grid button {
-    font-size: 12px;
-    min-height: 60px;
+    font-size: 11px;
+    min-height: 100px;
+    padding: 6px;
   }
 }
-
 .dashboard-modal {
   background: #ffffff;
   border: 2px solid #dbeafe;
@@ -229,12 +229,7 @@ button.gray {
   font-size: 28px;
 }
 
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 13px;
-  margin-top: 18px;
-}
+
 
 .dash-tile {
   min-width: 0;

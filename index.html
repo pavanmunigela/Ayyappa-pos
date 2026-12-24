@@ -193,6 +193,114 @@ button.gray {
     min-height: 60px;
   }
 }
+
+.dashboard-modal {
+  background: #ffffff;
+  border: 2px solid #dbeafe;
+  border-radius: 22px;
+  padding: 18px;
+  margin: 15px 0;
+  box-shadow: 0 8px 25px rgba(30, 64, 175, 0.12);
+}
+
+.dashboard-title {
+  background: linear-gradient(135deg, #0755b8, #38a5e8);
+  color: white;
+  border-radius: 16px;
+  padding: 18px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  text-align: center;
+  gap: 8px;
+}
+
+.dashboard-title h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.dashboard-title p {
+  margin: 6px 0 0;
+  font-size: 12px;
+}
+
+.dashboard-title > span {
+  font-size: 28px;
+}
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+  margin-top: 18px;
+}
+
+.dash-tile {
+  min-width: 0;
+  min-height: 135px;
+  border: 0;
+  border-radius: 16px;
+  padding: 13px 8px;
+  color: #183153;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+.tile-products { background: #dbeafe; }
+.tile-billing { background: #dcfce7; }
+.tile-admin { background: #f3e8ff; }
+.tile-cash { background: #fef3c7; }
+.tile-history { background: #ffe4e6; }
+.tile-expenses { background: #cffafe; }
+
+.tile-icon {
+  font-size: 28px;
+}
+
+.tile-name {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.dash-tile small {
+  font-size: 11px;
+}
+
+.tile-arrow {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.dashboard-footer {
+  text-align: center;
+  color: #1762ad;
+  font-weight: bold;
+  font-size: 13px;
+  margin-top: 18px;
+  padding: 10px;
+  border-top: 1px solid #dbeafe;
+}
+
+@media (max-width: 380px) {
+  .dashboard-grid {
+    gap: 8px;
+  }
+
+  .dash-tile {
+    min-height: 125px;
+  }
+
+  .tile-name {
+    font-size: 11px;
+  }
+}
+  
 </style>
 </head>
 
@@ -225,31 +333,80 @@ button.gray {
       <h3 id="welcome"></h3>
     </div>
 
-<div id="dashboardMenu" class="card">
-  <h3>Dashboard Menu</h3>
+
+<div id="dashboardMenu" class="dashboard-modal">
+
+  <div class="dashboard-title">
+    <span>🍦</span>
+    <div>
+      <h2>Dashboard Menu</h2>
+      <p>AYYAPPA ICE CREAM & DAIRY</p>
+    </div>
+    <span>🍨</span>
+  </div>
 
   <div class="dashboard-grid">
-    <button onclick="showSection('productsSection')">PRODUCTS</button>
-    <button onclick="showSection('billingSection')">BILLING</button>
 
-    <button id="menuAdminProducts" onclick="showSection('adminProducts')">
-      ADMIN PRODUCTS
+    <button class="dash-tile tile-products"
+      onclick="showSection('productsSection')">
+      <span class="tile-icon">🛒</span>
+      <span class="tile-name">PRODUCTS</span>
+      <small>View Products</small>
+      <span class="tile-arrow">➜</span>
     </button>
 
-    <button id="menuDailyCash" onclick="showSection('dailyCashCard')">
-      DAILY CASH REPORT
+    <button class="dash-tile tile-billing"
+      onclick="showSection('billingSection')">
+      <span class="tile-icon">🧾</span>
+      <span class="tile-name">BILLING</span>
+      <small>Create Bill</small>
+      <span class="tile-arrow">➜</span>
     </button>
 
-    <button id="menuSalesHistory" onclick="showSection('salesHistoryCard')">
-      SALES HISTORY
+    <button id="menuAdminProducts"
+      class="dash-tile tile-admin"
+      onclick="showSection('adminProducts')">
+      <span class="tile-icon">⚙️</span>
+      <span class="tile-name">ADMIN PRODUCTS</span>
+      <small>Add / Edit Products</small>
+      <span class="tile-arrow">➜</span>
     </button>
 
-    <button id="menuExpenses" onclick="showSection('expenseCard')">
-      DAILY EXPENSES
+    <button id="menuDailyCash"
+      class="dash-tile tile-cash"
+      onclick="showSection('dailyCashCard')">
+      <span class="tile-icon">📊</span>
+      <span class="tile-name">DAILY CASH REPORT</span>
+      <small>View Daily Report</small>
+      <span class="tile-arrow">➜</span>
     </button>
+
+    <button id="menuSalesHistory"
+      class="dash-tile tile-history"
+      onclick="showSection('salesHistoryCard')">
+      <span class="tile-icon">📋</span>
+      <span class="tile-name">SALES HISTORY</span>
+      <small>Past Sales</small>
+      <span class="tile-arrow">➜</span>
+    </button>
+
+    <button id="menuExpenses"
+      class="dash-tile tile-expenses"
+      onclick="showSection('expenseCard')">
+      <span class="tile-icon">👛</span>
+      <span class="tile-name">DAILY EXPENSES</span>
+      <small>Add Expenses</small>
+      <span class="tile-arrow">➜</span>
+    </button>
+
   </div>
-</div>
 
+  <div class="dashboard-footer">
+    ⭐ Good Business • Happy Customers ⭐
+  </div>
+
+</div>
+    
     <div id="productsSection" class="card">
       <h3>Products</h3>
       <input id="searchProduct"

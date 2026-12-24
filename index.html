@@ -167,25 +167,25 @@ button.gray {
 }
   .dashboard-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 12px;
   margin-top: 15px;
 }
 
 .dashboard-grid button {
-  min-height: 110px;
+  min-height: 115px;
   width: 100%;
   font-size: 14px;
   font-weight: bold;
-  border-radius: 10px;
+  border-radius: 12px;
   cursor: pointer;
   padding: 12px;
 }
 
 @media (max-width: 400px) {
   .dashboard-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
   }
 
   .dashboard-grid button {
@@ -194,6 +194,7 @@ button.gray {
     padding: 6px;
   }
 }
+  
 .dashboard-modal {
   background: #ffffff;
   border: 2px solid #dbeafe;

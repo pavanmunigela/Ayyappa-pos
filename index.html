@@ -665,24 +665,24 @@ document.getElementById("menuExpenses")
 }
   function showSection(sectionId) {
   const sections = [
-    "productsSection",
-    "billingSection",
-    "adminProducts",
-    "dailyCashCard",
-    "salesHistoryCard",
-    "expenseCard"
-  ];
+  "productsSection",
+  "billingSection",
+  "adminProducts",
+  "dailyCashCard",
+  "salesHistoryCard",
+  "expenseCard",
+  "qrOrdersCard"
+];
 
   sections.forEach(function(id) {
     document.getElementById(id).classList.add("hidden");
   });
 
   if (
-    currentRole !== "admin" &&
-    sectionId !== "productsSection" &&
-    sectionId !== "billingSection"
-  ) {
-    return;
+  currentRole !== "admin" &&
+  currentRole !== "staff"
+) {
+  return;
   }
 
   if (

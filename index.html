@@ -245,7 +245,7 @@ button.gray {
   justify-content: center;
   gap: 5px;
   cursor: pointer;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
 }
 
 .tile-products { background: #dbeafe; }
@@ -282,7 +282,27 @@ button.gray {
   padding: 10px;
   border-top: 1px solid #dbeafe;
 }
+.pos-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  align-items: start;
+}
 
+.pos-layout > .card {
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
+  .pos-layout {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .pos-layout > .card {
+    padding: 6px;
+  }
+}
 @media (max-width: 380px) {
   .dashboard-grid {
     gap: 8px;
@@ -634,10 +654,6 @@ document.getElementById("menuExpenses")
     document.getElementById(id).classList.add("hidden");
   });
 
-  const selected = document.getElementById(sectionId);
-
-  if (!selected) return;
-
   if (
     currentRole !== "admin" &&
     sectionId !== "productsSection" &&
@@ -645,6 +661,18 @@ document.getElementById("menuExpenses")
   ) {
     return;
   }
+
+  if (
+    sectionId === "productsSection" ||
+    sectionId === "billingSection"
+  ) {
+    document.getElementById("productsSection").classList.remove("hidden");
+    document.getElementById("billingSection").classList.remove("hidden");
+    return;
+  }
+
+  const selected = document.getElementById(sectionId);
+  if (!selected) return;
 
   selected.classList.remove("hidden");
   }

@@ -1248,7 +1248,71 @@ async function loadSalesHistory() {
     </div>
   `).join("");
 }
-// DAILY CASH REPORT - ADMIN ONLY
+// LOAD QR CUSTOMER ORDERS - ADMIN & STAFF
+async function loadQROrders() {
+  if (currentRole !== "admin" && currentRole !== "staff") {
+    alert("Login required");
+    return;
+  }
+
+  const message = document.getElementById("qrOrdersMessage");
+  const box = document.getElementById("qrOrdersList");
+
+  message.textContent = "Loading QR orders...";
+  box.textContent = "";
+
+  const { data, error } = await db
+    .from("qr_orders")
+    .select(`
+      id,
+      table_id,
+      customer_name,
+      customer_mobile,
+      total_amount,
+      payment_status,
+      order_status,
+      created_at,
+      sale_id,
+      qr_order_items (
+        product_name,
+        quantity,
+        price,
+        subtotal
+      )
+    `)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  if (error) {
+    message.textContent = "QR Orders Error: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    message.textContent = "No QR orders found";
+    return;
+  }
+
+  message.textContent = "QR Orders: " + data.length;
+
+  box.innerHTML = data.map(order => `
+    <div class="product">
+      <b>Order #${order.id}</b>
+      <p>Table ID: ${order.table_id}</p>
+      <p>Customer: ${escapeHTML(order.customer_name || "Guest")}</p>
+      <p>Mobile: ${escapeHTML(order.customer_mobile || "N/A")}</p>
+      <p>Total: ₹${Number(order.total_amount).toFixed(2)}</p>
+      <p>Payment: ${escapeHTML(order.payment_status)}</p>
+      <p>Status: ${escapeHTML(order.order_status)}</p>
+      <p>Date: ${new Date(order.created_at).toLocaleString("en-IN")}</p>
+      <b>Items:</b>
+      ${order.qr_order_items.map(item => `
+        <p>${escapeHTML(item.product_name)} × ${item.quantity} — ₹${Number(item.subtotal).toFixed(2)}</p>
+      `).join("")}
+    </div>
+  `).join("");
+}
+  // DAILY CASH REPORT - ADMIN ONLY
 
 // DAILY CASH & PROFIT REPORT - ADMIN ONLY
 async function loadDailyCashReport() {

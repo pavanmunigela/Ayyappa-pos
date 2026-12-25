@@ -1,0 +1,8 @@
+{
+  "name": "AYYAPPA ICE CREAM & DAIRY",
+  "short_name": "AYYAPPA POS",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#1565c0"
+}

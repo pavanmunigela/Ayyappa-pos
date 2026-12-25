@@ -295,8 +295,8 @@ button.gray {
 
 @media (max-width: 600px) {
   .pos-layout {
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
 
   .pos-layout > .card {
@@ -840,7 +840,11 @@ async function addProduct() {
 
   alert("Product Added Successfully");
 
-  await loadProducts();
+await loadProducts();
+
+document.getElementById("productsSection").classList.remove("hidden");
+document.getElementById("billingSection").classList.remove("hidden");
+document.getElementById("adminProducts").classList.add("hidden");
 }   
 
 // EDIT PRODUCT

@@ -403,36 +403,41 @@ Rajhansh Dairy Products</p>
   </div>
 
 </div>
+   <div class="pos-layout">
+
+  <div id="productsSection" class="card">
+    <h3>Products</h3>
+    <input id="searchProduct"
+           placeholder="Search Product"
+           oninput="renderProducts()">
+    <div id="products"></div>
+  </div>
+
+  <div id="billingSection" class="card">
+    <h3>Billing</h3>
+    <div id="cart"></div>
+
+    <h3>Total: ₹<span id="total">0.00</span></h3>
+
+    <label>Cash</label>
+    <input id="cash" type="number" min="0"
+           value="0" oninput="paymentChanged()">
+
+    <label>UPI</label>
+    <input id="upi" type="number" min="0"
+           value="0" oninput="paymentChanged()">
+
+    <p id="paymentMessage" class="small"></p>
+
+    <button id="completeSaleButton"
+      class="success"
+      onclick="completeSale()">
+      COMPLETE SALE & PRINT
+    </button>
+  </div>
+
+   </div>
     
-    <div id="productsSection" class="card">
-      <h3>Products</h3>
-      <input id="searchProduct"
-             placeholder="Search Product"
-             oninput="renderProducts()">
-      <div id="products"></div>
-    </div>
-
-    <div id="billingSection" class="card">
-      <h3>Billing</h3>
-      <div id="cart"></div>
-
-      <h3>Total: ₹<span id="total">0.00</span></h3>
-      <label>Cash</label>
-      <input id="cash" type="number" min="0"
-             value="0" oninput="paymentChanged()">
-
-      <label>UPI</label>
-      <input id="upi" type="number" min="0"
-             value="0" oninput="paymentChanged()">
-
-      <p id="paymentMessage" class="small"></p>
-
-      <button id="completeSaleButton"
-        class="success"
-        onclick="completeSale()">
-  COMPLETE SALE & PRINT
-      </button>
-    </div>
 
     <div id="adminProducts" class="card hidden">
       <h3>Admin Products</h3>

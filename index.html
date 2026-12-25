@@ -421,7 +421,14 @@ Rajhansh Dairy Products</p>
       <small>Add Expenses</small>
       <span class="tile-arrow">➜</span>
     </button>
-
+    <button id="menuQROrders"
+  class="dash-tile tile-qr"
+  onclick="showSection('qrOrdersCard')">
+  <span class="tile-icon">📲</span>
+  <span class="tile-name">QR ORDERS</span>
+  <small>Customer Orders</small>
+  <span class="tile-arrow">➜</span>
+</button>
   </div>
 
   <div class="dashboard-footer">
@@ -520,6 +527,16 @@ Rajhansh Dairy Products</p>
   <div id="expenseMessage"></div>
     </div>
 
+<div id="qrOrdersCard" class="card hidden">
+  <h3>QR CUSTOMER ORDERS</h3>
+
+  <button onclick="loadQROrders()">
+    REFRESH QR ORDERS
+  </button>
+
+  <div id="qrOrdersMessage"></div>
+  <div id="qrOrdersList"></div>
+</div>
   </main>
 </div>
 

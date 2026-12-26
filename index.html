@@ -1304,13 +1304,44 @@ async function loadQROrders() {
       <p>Total: ₹${Number(order.total_amount).toFixed(2)}</p>
       <p>Payment: ${escapeHTML(order.payment_status)}</p>
       <p>Status: ${escapeHTML(order.order_status)}</p>
-      <p>Date: ${new Date(order.created_at).toLocaleString("en-IN")}</p>
+
+<select onchange="updateQROrderStatus(${order.id}, this.value)">
+  <option value="new" ${order.order_status === "new" ? "selected" : ""}>New</option>
+  <option value="preparing" ${order.order_status === "preparing" ? "selected" : ""}>Preparing</option>
+  <option value="ready" ${order.order_status === "ready" ? "selected" : ""}>Ready</option>
+  <option value="completed" ${order.order_status === "completed" ? "selected" : ""}>Completed</option>
+  <option value="cancelled" ${order.order_status === "cancelled" ? "selected" : ""}>Cancelled</option>
+</select>
+
+<p>Date: ${new Date(order.created_at).toLocaleString("en-IN")}</p>
       <b>Items:</b>
       ${order.qr_order_items.map(item => `
         <p>${escapeHTML(item.product_name)} × ${item.quantity} — ₹${Number(item.subtotal).toFixed(2)}</p>
       `).join("")}
     </div>
   `).join("");
+}
+  // UPDATE QR ORDER STATUS
+async function updateQROrderStatus(orderId, newStatus) {
+
+  if (currentRole !== "admin" && currentRole !== "staff") {
+    alert("Login required");
+    return;
+  }
+
+  const { error } = await db
+    .from("qr_orders")
+    .update({ order_status: newStatus })
+    .eq("id", orderId);
+
+  if (error) {
+    alert("Status Update Failed: " + error.message);
+    return;
+  }
+
+  alert("Order Status Updated Successfully!");
+
+  await loadQROrders();
 }
   // DAILY CASH REPORT - ADMIN ONLY
 

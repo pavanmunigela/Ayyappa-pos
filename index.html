@@ -1196,12 +1196,10 @@ async function completeSale() {
   } catch (err) {
     alert("Unexpected Error: " + err.message);
   } finally {
-  if (cart.length > 0) {
-    window.saleProcessing = false;
+  window.saleProcessing = false;
 
-    if (saleButton) {
-      saleButton.disabled = false;
-    }
+  if (saleButton) {
+    saleButton.disabled = false;
   }
   }
 

@@ -1092,6 +1092,7 @@ function paymentChanged() {
 
 // COMPLETE SALE
 async function completeSale() {
+ if (window.saleProcessing) return;
   if (currentRole !== "admin" && currentRole !== "staff") {
     alert("Login required");
     return;
@@ -1128,6 +1129,8 @@ async function completeSale() {
   const saleButton = document.getElementById("completeSaleButton");
   if (saleButton) saleButton.disabled = true;
 
+  window.saleProcessing = true;
+  
   document.getElementById("paymentMessage").textContent =
     "Processing sale...";
 
@@ -1193,9 +1196,14 @@ async function completeSale() {
   } catch (err) {
     alert("Unexpected Error: " + err.message);
   } finally {
-    if (saleButton) saleButton.disabled = false;
+  if (cart.length > 0) {
+    window.saleProcessing = false;
+
+    if (saleButton) {
+      saleButton.disabled = false;
+    }
   }
-}
+  }
 
 </script>
   

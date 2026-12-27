@@ -1088,41 +1088,6 @@ function paymentChanged() {
 
 </script>
 
-<script>
-
-
-  const { data, error } = await db.rpc("create_pos_sale_idempotent", {
-    p_items: items,
-    p_cash_amount: cash,
-    p_upi_amount: upi,
-    p_request_id: requestId
-  });
-    if (error) {
-      alert("Sale Error: " + error.message);
-      document.getElementById("paymentMessage").textContent =
-        "Sale failed";
-      return;
-    }
-
-    let sale = Array.isArray(data) ? data[0] : data;
-
-    if (!sale || !sale.invoice_number) {
-      alert("Sale response is invalid. Contact Admin.");
-      return;
-    }
-    
-  
-    
-    document.getElementById("receiptInvoice").textContent =
-      sale.invoice_number;
-
-<script>
-
-// COMPLETE SALE
-async function completeSale() {
-
-<script>
-
 // COMPLETE SALE
 window.completeSale = async function() {
 
@@ -1133,7 +1098,7 @@ window.completeSale = async function() {
     return;
   }
 
-  if (!cart.length) {
+  if (!cart || cart.length === 0) {
     alert("Cart is empty");
     return;
   }
@@ -1147,9 +1112,14 @@ window.completeSale = async function() {
     return;
   }
 
-  const total = cart.reduce((sum, item) =>
-    sum + Number(item.price) * Number(item.quantity), 0
-  );
+  const total = cart.reduce((sum, item) => {
+    return sum + Number(item.price) * Number(item.quantity);
+  }, 0);
+
+  if (!Number.isFinite(total) || total <= 0) {
+    alert("Invalid bill total");
+    return;
+  }
 
   if (Math.abs((cash + upi) - total) > 0.01) {
     alert("Cash + UPI amount must equal Total");
@@ -1158,29 +1128,34 @@ window.completeSale = async function() {
 
   const items = cart.map(item => ({
     product_id: item.id,
-    quantity: item.quantity
+    quantity: Number(item.quantity)
   }));
 
   const saleButton = document.getElementById("completeSaleButton");
+  const paymentMessage = document.getElementById("paymentMessage");
 
   window.saleProcessing = true;
-  if (saleButton) saleButton.disabled = true;
 
-  document.getElementById("paymentMessage").textContent =
-    "Processing sale...";
+  if (saleButton) saleButton.disabled = true;
+  paymentMessage.textContent = "Processing sale...";
 
   try {
 
-    const saleFingerprint = JSON.stringify({ items, cash, upi });
+    const saleFingerprint = JSON.stringify({
+      items,
+      cash,
+      upi
+    });
 
     let pendingSale = JSON.parse(
       localStorage.getItem("ayyappa_pending_sale") || "null"
     );
 
-    if (!pendingSale ||
-        pendingSale.fingerprint !== saleFingerprint ||
-        !pendingSale.requestId) {
-
+    if (
+      !pendingSale ||
+      pendingSale.fingerprint !== saleFingerprint ||
+      !pendingSale.requestId
+    ) {
       pendingSale = {
         fingerprint: saleFingerprint,
         requestId: crypto.randomUUID()
@@ -1202,7 +1177,9 @@ window.completeSale = async function() {
       }
     );
 
-    if (error) throw new Error(error.message);
+    if (error) {
+      throw new Error(error.message);
+    }
 
     const sale = Array.isArray(data) ? data[0] : data;
 
@@ -1219,7 +1196,7 @@ window.completeSale = async function() {
     document.getElementById("receiptItems").innerHTML =
       cart.map(item => `
         <div>
-          ${escapeHTML(item.name)} × ${item.quantity}
+          ${escapeHTML(item.name)} × ${Number(item.quantity)}
           <span>₹${(
             Number(item.price) * Number(item.quantity)
           ).toFixed(2)}</span>
@@ -1234,8 +1211,6 @@ window.completeSale = async function() {
 
     document.getElementById("receiptUPI").textContent =
       upi.toFixed(2);
-
-    document.getElementById("receipt").classList.remove("hidden");
 
     cart = [];
 
@@ -1252,8 +1227,9 @@ window.completeSale = async function() {
 
     localStorage.removeItem("ayyappa_pending_sale");
 
-    document.getElementById("paymentMessage").textContent =
-      "Payment Complete";
+    paymentMessage.textContent = "Payment Complete";
+
+    document.getElementById("receipt").classList.remove("hidden");
 
     alert("Sale completed successfully");
 
@@ -1262,10 +1238,10 @@ window.completeSale = async function() {
   } catch (err) {
 
     console.error("SALE ERROR:", err);
+
     alert("Sale Error: " + err.message);
 
-    document.getElementById("paymentMessage").textContent =
-      "Sale failed";
+    paymentMessage.textContent = "Sale failed";
 
   } finally {
 
@@ -1274,13 +1250,7 @@ window.completeSale = async function() {
     if (saleButton) saleButton.disabled = false;
   }
 };
-
-</script>
-  
-  
-<script>
-
-// LOAD SALES HISTORY - ADMIN ONLY
+    
 async function loadSalesHistory() {
   if (currentRole !== "admin") {
     alert("Admin only");
@@ -1309,56 +1279,7 @@ async function loadSalesHistory() {
     return;
   }
 
-  box.innerHTML = data.map(sale => `
-    <div class="product">
-      <b>Invoice: ${escapeHTML(sale.invoice_number)}</b>
 
-      <p>Date: ${new Date(sale.created_at).toLocaleString("en-IN")}</p>
-
-      <p>Customer: ${escapeHTML(sale.customer_name || "Walk-in")}</p>
-
-      <p>Total: ₹${Number(sale.total_amount).toFixed(2)}</p>
-
-      <p>Cash: ₹${Number(sale.cash_amount || 0).toFixed(2)}</p>
-
-      <p>UPI: ₹${Number(sale.upi_amount || 0).toFixed(2)}</p>
-
-      <p>Payment: ${escapeHTML(sale.payment_method || "N/A")}</p>
-    </div>
-  `).join("");
-}
-// LOAD QR CUSTOMER ORDERS - ADMIN & STAFF
-async function loadQROrders() {
-  if (currentRole !== "admin" && currentRole !== "staff") {
-    alert("Login required");
-    return;
-  }
-
-  const message = document.getElementById("qrOrdersMessage");
-  const box = document.getElementById("qrOrdersList");
-
-  message.textContent = "Loading QR orders...";
-  box.textContent = "";
-
-  const { data, error } = await db
-    .from("qr_orders")
-    .select(`
-      id,
-      table_id,
-      customer_name,
-      customer_mobile,
-      total_amount,
-      payment_status,
-      order_status,
-      created_at,
-      sale_id,
-      qr_order_items (
-        product_name,
-        quantity,
-        price,
-        subtotal
-      )
-    `)
     .order("created_at", { ascending: false })
     .limit(100);
 

@@ -1279,10 +1279,17 @@ async function loadSalesHistory() {
     box.textContent = "No sales found";
     return;
   }
-
+    box.innerHTML = data.map(sale => `
+    <div class="product">
+      <b>Invoice: ${escapeHTML(sale.invoice_number || "")}</b>
+      <p>Customer: ${escapeHTML(sale.customer_name || "Guest")}</p>
+      <p>Total: ₹${Number(sale.total_amount || 0).toFixed(2)}</p>
+      <p>Payment: ${escapeHTML(sale.payment_method || "N/A")}</p>
+      <p>Date: ${new Date(sale.created_at).toLocaleString("en-IN")}</p>
     </div>
   `).join("");
 }
+    
   // UPDATE QR ORDER STATUS
 async function updateQROrderStatus(orderId, newStatus) {
 

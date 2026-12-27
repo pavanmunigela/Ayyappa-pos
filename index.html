@@ -1091,9 +1091,10 @@ function paymentChanged() {
 <script>
 
 // COMPLETE SALE
-async function completeSale() {
- alert("COMPLETE SALE FUNCTION STARTED");
-console.log("SALE FUNCTION CALLED");
+window.completeSale = async function() {
+  alert("COMPLETE SALE FUNCTION STARTED");
+  console.log("SALE FUNCTION CALLED");
+
   if (window.saleProcessing) return;
   if (currentRole !== "admin" && currentRole !== "staff") {
     alert("Login required");
@@ -1192,6 +1193,9 @@ const requestId = pendingSale.requestId;
 // COMPLETE SALE
 async function completeSale() {
 
+  
+window.completeSale = async function() {
+
   if (window.saleProcessing) return;
 
   if (currentRole !== "admin" && currentRole !== "staff") {
@@ -1207,20 +1211,14 @@ async function completeSale() {
   const cash = Number(document.getElementById("cash").value || 0);
   const upi = Number(document.getElementById("upi").value || 0);
 
-  if (
-    !Number.isFinite(cash) ||
-    !Number.isFinite(upi) ||
-    cash < 0 ||
-    upi < 0
-  ) {
+  if (!Number.isFinite(cash) || !Number.isFinite(upi) ||
+      cash < 0 || upi < 0) {
     alert("Invalid payment amount");
     return;
   }
 
-  const total = cart.reduce(
-    (sum, item) =>
-      sum + Number(item.price) * Number(item.quantity),
-    0
+  const total = cart.reduce((sum, item) =>
+    sum + Number(item.price) * Number(item.quantity), 0
   );
 
   if (Math.abs((cash + upi) - total) > 0.01) {
@@ -1235,9 +1233,8 @@ async function completeSale() {
 
   const saleButton = document.getElementById("completeSaleButton");
 
-  if (saleButton) saleButton.disabled = true;
-
   window.saleProcessing = true;
+  if (saleButton) saleButton.disabled = true;
 
   document.getElementById("paymentMessage").textContent =
     "Processing sale...";
@@ -1254,11 +1251,10 @@ async function completeSale() {
       localStorage.getItem("ayyappa_pending_sale") || "null"
     );
 
-    if (
-      !pendingSale ||
-      pendingSale.fingerprint !== saleFingerprint ||
-      !pendingSale.requestId
-    ) {
+    if (!pendingSale ||
+        pendingSale.fingerprint !== saleFingerprint ||
+        !pendingSale.requestId) {
+
       pendingSale = {
         fingerprint: saleFingerprint,
         requestId: crypto.randomUUID()
@@ -1270,35 +1266,25 @@ async function completeSale() {
       );
     }
 
-    const requestId = pendingSale.requestId;
-
     const { data, error } = await db.rpc(
       "create_pos_sale_idempotent",
       {
         p_items: items,
         p_cash_amount: cash,
         p_upi_amount: upi,
-        p_request_id: requestId
+        p_request_id: pendingSale.requestId
       }
     );
 
     if (error) {
-      alert("Sale Error: " + error.message);
-
-      document.getElementById("paymentMessage").textContent =
-        "Sale failed";
-
-      return;
+      throw new Error(error.message);
     }
 
     const sale = Array.isArray(data) ? data[0] : data;
 
     if (!sale || !sale.invoice_number) {
-      alert("Sale response is invalid. Contact Admin.");
-      return;
+      throw new Error("Invalid sale response");
     }
-
-    // RECEIPT DETAILS
 
     document.getElementById("receiptInvoice").textContent =
       sale.invoice_number;
@@ -1327,8 +1313,6 @@ async function completeSale() {
 
     document.getElementById("receipt").classList.remove("hidden");
 
-    // CLEAR CART AFTER SUCCESS
-
     cart = [];
 
     document.getElementById("cash").value = "";
@@ -1336,17 +1320,14 @@ async function completeSale() {
 
     renderCart();
 
-    // REMOVE PENDING REQUEST AFTER CONFIRMED SALE
+    try {
+      await loadProducts();
+    } catch (refreshError) {
+      console.error("Product refresh failed:", refreshError);
+    }
 
-    
-   try {
-  await loadProducts();
-} catch (refreshError) {
-  console.error("Product refresh failed:", refreshError);
-}
+    localStorage.removeItem("ayyappa_pending_sale");
 
-localStorage.removeItem("ayyappa_pending_sale"); 
-    
     document.getElementById("paymentMessage").textContent =
       "Payment Complete";
 
@@ -1356,7 +1337,12 @@ localStorage.removeItem("ayyappa_pending_sale");
 
   } catch (err) {
 
-    alert("Unexpected Error: " + err.message);
+    console.error("SALE ERROR:", err);
+
+    alert("Sale Error: " + err.message);
+
+    document.getElementById("paymentMessage").textContent =
+      "Sale failed";
 
   } finally {
 
@@ -1366,12 +1352,9 @@ localStorage.removeItem("ayyappa_pending_sale");
       saleButton.disabled = false;
     }
   }
-
-}
-
+};
+      
 </script>
-  
-
   
 <script>
 

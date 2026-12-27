@@ -1343,6 +1343,12 @@ async function loadQROrders() {
       <p>Mobile: ${escapeHTML(order.customer_mobile || "N/A")}</p>
       <p>Total: ₹${Number(order.total_amount).toFixed(2)}</p>
       <p>Payment: ${escapeHTML(order.payment_status)}</p>
+
+<select onchange="updateQRPayment(${order.id}, this.value)">
+  <option value="pending" ${order.payment_status === "Pending" ? "selected" : ""}>Pending</option>
+  <option value="cash">Paid - Cash</option>
+  <option value="upi">Paid - UPI</option>
+</select>
       <p>Status: ${escapeHTML(order.order_status)}</p>
 
       <select onchange="updateQROrderStatus(${order.id}, this.value)">
@@ -1366,26 +1372,38 @@ async function loadQROrders() {
     </div>
   `).join("");
 }
-  // UPDATE QR ORDER STATUS
-async function updateQROrderStatus(orderId, newStatus) {
-
+    // UPDATE QR PAYMENT
+async function updateQRPayment(orderId, method) {
   if (currentRole !== "admin" && currentRole !== "staff") {
     alert("Login required");
     return;
   }
 
-  const { error } = await db
+  if (method !== "cash" && method !== "upi") return;
+
+  const { data, error } = await db
     .from("qr_orders")
-    .update({ order_status: newStatus })
-    .eq("id", orderId);
+    .update({
+      payment_status: "Paid",
+      payment_method: method === "cash" ? "Cash" : "UPI"
+    })
+    .eq("id", orderId)
+    .eq("payment_status", "Pending")
+    .select("id");
 
   if (error) {
-    alert("Status Update Failed: " + error.message);
+    alert("Payment Update Failed: " + error.message);
+    await loadQROrders();
     return;
   }
 
-  alert("Order Status Updated Successfully!");
+  if (!data || data.length === 0) {
+    alert("This order is already paid or not found.");
+    await loadQROrders();
+    return;
+  }
 
+  alert("Payment Updated Successfully!");
   await loadQROrders();
 }
   // DAILY CASH REPORT - ADMIN ONLY

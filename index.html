@@ -1130,7 +1130,8 @@ async function completeSale() {
   if (saleButton) saleButton.disabled = true;
 
   window.saleProcessing = true;
-  
+  console.log("COMPLETE SALE STARTED");
+console.log("Current Role:", currentRole);
   document.getElementById("paymentMessage").textContent =
     "Processing sale...";
 

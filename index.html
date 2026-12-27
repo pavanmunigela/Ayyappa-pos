@@ -1179,8 +1179,124 @@ const requestId = pendingSale.requestId;
       return;
     }
     
-    localStorage.removeItem("ayyappa_pending_sale");
+  
     
+    document.getElementById("receiptInvoice").textContent =
+      sale.invoice_number;
+
+<script>
+
+// COMPLETE SALE
+async function completeSale() {
+
+  if (window.saleProcessing) return;
+
+  if (currentRole !== "admin" && currentRole !== "staff") {
+    alert("Login required");
+    return;
+  }
+
+  if (!cart.length) {
+    alert("Cart is empty");
+    return;
+  }
+
+  const cash = Number(document.getElementById("cash").value || 0);
+  const upi = Number(document.getElementById("upi").value || 0);
+
+  if (
+    !Number.isFinite(cash) ||
+    !Number.isFinite(upi) ||
+    cash < 0 ||
+    upi < 0
+  ) {
+    alert("Invalid payment amount");
+    return;
+  }
+
+  const total = cart.reduce(
+    (sum, item) =>
+      sum + Number(item.price) * Number(item.quantity),
+    0
+  );
+
+  if (Math.abs((cash + upi) - total) > 0.01) {
+    alert("Cash + UPI amount must equal Total");
+    return;
+  }
+
+  const items = cart.map(item => ({
+    product_id: item.id,
+    quantity: item.quantity
+  }));
+
+  const saleButton = document.getElementById("completeSaleButton");
+
+  if (saleButton) saleButton.disabled = true;
+
+  window.saleProcessing = true;
+
+  document.getElementById("paymentMessage").textContent =
+    "Processing sale...";
+
+  try {
+
+    const saleFingerprint = JSON.stringify({
+      items,
+      cash,
+      upi
+    });
+
+    let pendingSale = JSON.parse(
+      localStorage.getItem("ayyappa_pending_sale") || "null"
+    );
+
+    if (
+      !pendingSale ||
+      pendingSale.fingerprint !== saleFingerprint ||
+      !pendingSale.requestId
+    ) {
+      pendingSale = {
+        fingerprint: saleFingerprint,
+        requestId: crypto.randomUUID()
+      };
+
+      localStorage.setItem(
+        "ayyappa_pending_sale",
+        JSON.stringify(pendingSale)
+      );
+    }
+
+    const requestId = pendingSale.requestId;
+
+    const { data, error } = await db.rpc(
+      "create_pos_sale_idempotent",
+      {
+        p_items: items,
+        p_cash_amount: cash,
+        p_upi_amount: upi,
+        p_request_id: requestId
+      }
+    );
+
+    if (error) {
+      alert("Sale Error: " + error.message);
+
+      document.getElementById("paymentMessage").textContent =
+        "Sale failed";
+
+      return;
+    }
+
+    const sale = Array.isArray(data) ? data[0] : data;
+
+    if (!sale || !sale.invoice_number) {
+      alert("Sale response is invalid. Contact Admin.");
+      return;
+    }
+
+    // RECEIPT DETAILS
+
     document.getElementById("receiptInvoice").textContent =
       sale.invoice_number;
 
@@ -1208,28 +1324,51 @@ const requestId = pendingSale.requestId;
 
     document.getElementById("receipt").classList.remove("hidden");
 
+    // CLEAR CART AFTER SUCCESS
+
     cart = [];
+
     document.getElementById("cash").value = "";
     document.getElementById("upi").value = "";
 
     renderCart();
-    await loadProducts();
+
+    // REMOVE PENDING REQUEST AFTER CONFIRMED SALE
+
+    
+   try {
+  await loadProducts();
+} catch (refreshError) {
+  console.error("Product refresh failed:", refreshError);
+}
+
+localStorage.removeItem("ayyappa_pending_sale"); 
+    
+    document.getElementById("paymentMessage").textContent =
+      "Payment Complete";
 
     alert("Sale completed successfully");
 
     window.print();
 
   } catch (err) {
-    alert("Unexpected Error: " + err.message);
-  } finally {
-  window.saleProcessing = false;
 
-  if (saleButton) {
-    saleButton.disabled = false;
+    alert("Unexpected Error: " + err.message);
+
+  } finally {
+
+    window.saleProcessing = false;
+
+    if (saleButton) {
+      saleButton.disabled = false;
+    }
   }
-  }
+
+}
 
 </script>
+  
+
   
 <script>
 

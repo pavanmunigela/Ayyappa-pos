@@ -1372,71 +1372,57 @@ async function loadQROrders() {
     </div>
   `).join("");
 }
-    // UPDATE QR PAYMENT
+    
+// UPDATE QR PAYMENT
 async function updateQRPayment(orderId, method) {
   if (currentRole !== "admin" && currentRole !== "staff") {
     alert("Login required");
     return;
   }
 
-  if (method !== "cash" && method !== "upi") return;
+  if (method !== "cash" && method !== "upi") {
+    alert("Invalid payment method");
+    return;
+  }
 
-  const { data, error } = await db
-    .from("qr_orders")
-    .update({
-      payment_status: "Paid",
-      payment_method: method === "cash" ? "Cash" : "UPI"
-    })
-    .eq("id", orderId)
-    .eq("payment_status", "Pending")
-    .select("id");
+  if (!confirm("Confirm QR order payment?")) {
+    return;
+  }
 
-  if (error) {
-    alert("Payment Update Failed: " + error.message);
+  try {
+    const { data, error } = await db.rpc(
+      "pay_qr_order",
+      {
+        p_order_id: orderId,
+        p_payment_method: method
+      }
+    );
+
+    if (error) {
+      alert("Payment Error: " + error.message);
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      alert("Payment was not completed");
+      return;
+    }
+
+    const result = data[0];
+
+    alert(
+      "Payment Successful!\n" +
+      "Invoice: " + result.invoice_number + "\n" +
+      "Amount: ₹" + Number(result.total_amount).toFixed(2)
+    );
+
     await loadQROrders();
-    return;
-  }
 
-  if (!data || data.length === 0) {
-    alert("This order is already paid or not found.");
-    await loadQROrders();
-    return;
+  } catch (err) {
+    alert("Payment Error: " + err.message);
   }
-
-  alert("Payment Updated Successfully!");
-  await loadQROrders();
 }
-  // DAILY CASH REPORT - ADMIN ONLY
-// UPDATE QR ORDER STATUS
-async function updateQROrderStatus(orderId, status) {
-  if (currentRole !== "admin" && currentRole !== "staff") {
-    alert("Login required");
-    return;
-  }
-
-  const allowedStatuses = [
-    "pending",
-    "preparing",
-    "ready",
-    "completed",
-    "cancelled"
-  ];
-
-  if (!allowedStatuses.includes(status)) return;
-
-  const { error } = await db
-    .from("qr_orders")
-    .update({ order_status: status })
-    .eq("id", orderId);
-
-  if (error) {
-    alert("Status Update Error: " + error.message);
-    return;
-  }
-
-  alert("Order Status Updated!");
-  await loadQROrders();
-}
+    
 // DAILY CASH & PROFIT REPORT - ADMIN ONLY
 async function loadDailyCashReport() {
   if (currentRole !== "admin") {

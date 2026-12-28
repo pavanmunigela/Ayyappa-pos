@@ -1303,7 +1303,7 @@ async function loadQROrders() {
   box.innerHTML = "";
 
   const { data, error } = await db
-    .from("qr_ఆర్డర్_స్టేటస్orders")
+    .from("qr_orders")
     .select(`
       id,
       table_id,

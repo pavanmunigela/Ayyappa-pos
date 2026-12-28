@@ -1303,7 +1303,7 @@ async function loadQROrders() {
   box.innerHTML = "";
 
   const { data, error } = await db
-    .from("qr_orders")
+    .from("qr_ఆర్డర్_స్టేటస్orders")
     .select(`
       id,
       table_id,
@@ -1312,8 +1312,12 @@ async function loadQROrders() {
       total_amount,
       payment_method,
       payment_status,
-      order_status,
+            order_status,
+      sale_id,
       created_at,
+      sales (
+        invoice_number
+      ),
       qr_order_items (
         product_name,
         quantity,
@@ -1342,6 +1346,7 @@ async function loadQROrders() {
       <p>Customer: ${escapeHTML(order.customer_name || "Guest")}</p>
       <p>Mobile: ${escapeHTML(order.customer_mobile || "N/A")}</p>
       <p>Total: ₹${Number(order.total_amount).toFixed(2)}</p>
+            <p>Invoice: ${escapeHTML(order.sales?.invoice_number || "Not Generated")}</p>
       <p>Payment: ${escapeHTML(order.payment_status)}</p>
 
 <select onchange="updateQRPayment(${order.id}, this.value)">

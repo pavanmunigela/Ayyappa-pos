@@ -1773,7 +1773,18 @@ async function openCustomerQRPage() {
 
   if (!customerQRToken) return;
 
-  document.getElementById("customerQRPage").classList.remove("hidden");
+// HIDE POS DASHBOARD FOR QR CUSTOMERS
+Array.from(document.body.children).forEach(el => {
+  if (
+    el.id !== "customerQRPage" &&
+    el.tagName !== "SCRIPT" &&
+    el.tagName !== "STYLE"
+  ) {
+    el.style.display = "none";
+  }
+});
+
+document.getElementById("customerQRPage").classList.remove("hidden");
 
   document.getElementById("customerOrderMessage").textContent =
     "Loading products...";

@@ -1349,11 +1349,13 @@ async function loadQROrders() {
             <p>Invoice: ${escapeHTML(order.sales?.invoice_number || "Not Generated")}</p>
       <p>Payment: ${escapeHTML(order.payment_status)}</p>
 
+${order.payment_status === "Paid" ? "" : `
 <select onchange="updateQRPayment(${order.id}, this.value)">
-  <option value="pending" ${order.payment_status === "Pending" ? "selected" : ""}>Pending</option>
+  <option value="pending" selected>Pending</option>
   <option value="cash">Paid - Cash</option>
   <option value="upi">Paid - UPI</option>
 </select>
+`}
       <p>Status: ${escapeHTML(order.order_status)}</p>
 
       <select onchange="updateQROrderStatus(${order.id}, this.value)">

@@ -1686,13 +1686,19 @@ async function createNewTable() {
     return;
   }
 
-  const name = document.getElementById("newTableName").value.trim();
   const message = document.getElementById("tableQRMessage");
 
-  if (!name) {
-    alert("Enter Table Name");
+  const { data: tables, error: listError } = await db
+    .from("store_tables")
+    .select("id");
+
+  if (listError) {
+    message.textContent = "Error: " + listError.message;
     return;
   }
+
+  const nextNumber = tables.length + 1;
+  const name = "Table " + nextNumber;
 
   const { data, error } = await db
     .from("store_tables")
@@ -1707,7 +1713,6 @@ async function createNewTable() {
     return;
   }
 
-  document.getElementById("newTableName").value = "";
   message.textContent = name + " created successfully!";
 
   loadTableQRList();

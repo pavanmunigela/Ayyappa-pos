@@ -1739,6 +1739,195 @@ async function loadTableQRList() {
   `).join("");
 }
 </script>
+<!-- CUSTOMER QR ORDER PAGE -->
+<div id="customerQRPage" class="hidden">
+  <h2>AYYAPPA ICE CREAM & DAIRY</h2>
+  <h3>Customer Order</h3>
+
+  <input id="customerName" placeholder="Your Name">
+  <input id="customerMobile" placeholder="Mobile Number">
+
+  <div id="customerProducts"></div>
+
+  <h3>Cart</h3>
+  <div id="customerCart"></div>
+
+  <h3>Total: ₹<span id="customerTotal">0.00</span></h3>
+
+  <button onclick="placeCustomerQROrder()">
+    PLACE ORDER
+  </button>
+
+  <div id="customerOrderMessage"></div>
+</div>
+<script>
+// CUSTOMER QR ORDER VARIABLES
+let customerQRToken = null;
+let customerCart = [];
+let customerProducts = [];
+// READ QR TOKEN FROM URL
+  
+async function openCustomerQRPage() {
+  const params = new URLSearchParams(window.location.search);
+  customerQRToken = params.get("table");
+
+  if (!customerQRToken) return;
+
+  document.getElementById("customerQRPage").classList.remove("hidden");
+
+  document.getElementById("customerOrderMessage").textContent =
+    "Loading products...";
+
+  await loadCustomerProducts();
+}
+
+// LOAD CUSTOMER PRODUCTS
+async function loadCustomerProducts() {
+  const box = document.getElementById("customerProducts");
+
+  const { data, error } = await db
+    .from("products")
+    .select("id, name, selling_price, stock")
+    .gt("stock", 0)
+    .order("name");
+
+  if (error) {
+    document.getElementById("customerOrderMessage").textContent =
+      "Products Error: " + error.message;
+    return;
+  }
+  
+  customerProducts = data;
+  box.innerHTML = data.map(product => `
+    <div class="card">
+      <h4>${escapeHTML(product.name)}</h4>
+      <p>Price: ₹${Number(product.selling_price).toFixed(2)}</p>
+      <p>Available: ${Number(product.stock)}</p>
+      <input type="number" min="1" max="${Number(product.stock)}"
+        id="customerQty${product.id}" value="1">
+      <button onclick="addCustomerCart(${product.id})">
+        ADD
+      </button>
+    </div>
+  `).join("");
+    document.getElementById("customerOrderMessage").textContent = "";
+}
+
+  // ADD PRODUCT TO CUSTOMER CART
+function addCustomerCart(productId) {
+  const product = customerProducts.find(p => p.id === productId);
+
+  if (!product) return;
+
+  const qty = Number(
+    document.getElementById("customerQty" + productId).value
+  );
+
+  if (!Number.isInteger(qty) || qty < 1 || qty > Number(product.stock)) {
+    alert("Invalid quantity");
+    return;
+  }
+
+  const existing = customerCart.find(
+    item => item.product_id === productId
+  );
+
+  if (existing) {
+    if (existing.quantity + qty > Number(product.stock)) {
+      alert("Not enough stock");
+      return;
+    }
+    existing.quantity += qty;
+  } else {
+    customerCart.push({
+      product_id: product.id,
+      name: product.name,
+      price: Number(product.selling_price),
+      quantity: qty
+    });
+  }
+
+  showCustomerCart();
+}
+
+// SHOW CUSTOMER CART
+function showCustomerCart() {
+  const box = document.getElementById("customerCart");
+  let total = 0;
+
+  box.innerHTML = customerCart.map(item => {
+    const subtotal = item.price * item.quantity;
+    total += subtotal;
+
+    return `
+      <div class="card">
+        <b>${escapeHTML(item.name)}</b>
+        <p>₹${item.price} × ${item.quantity} = ₹${subtotal.toFixed(2)}</p>
+      </div>
+    `;
+  }).join("");
+
+  document.getElementById("customerTotal").textContent =
+    total.toFixed(2);
+}
+  // PLACE CUSTOMER QR ORDER
+async function placeCustomerQROrder() {
+  const name = document.getElementById("customerName").value.trim();
+  const mobile = document.getElementById("customerMobile").value.trim();
+  const message = document.getElementById("customerOrderMessage");
+
+  if (!name) {
+    alert("Enter your name");
+    return;
+  }
+
+  if (!/^[6-9]\d{9}$/.test(mobile)) {
+    alert("Enter valid 10 digit mobile number");
+    return;
+  }
+
+  if (!customerCart.length) {
+    alert("Please add products to cart");
+    return;
+  }
+
+  const items = customerCart.map(item => ({
+    product_id: item.product_id,
+    quantity: item.quantity
+  }));
+
+  message.textContent = "Placing order...";
+
+  const { data, error } = await db.rpc("create_qr_order", {
+    p_table_token: customerQRToken,
+    p_customer_name: name,
+    p_customer_mobile: mobile,
+    p_items: items
+  });
+
+  if (error) {
+    message.textContent = "Order Error: " + error.message;
+    return;
+  }
+
+  if (!data || data.success !== true) {
+    message.textContent = "Order failed. Please try again.";
+    return;
+  }
+
+  message.textContent =
+    "Order placed successfully! Order #" + data.order_id +
+    " | Total: ₹" + Number(data.total_amount).toFixed(2);
+
+  customerCart = [];
+  showCustomerCart();
+
+  document.getElementById("customerName").value = "";
+  
+  document.getElementById("customerMobile").value = "";
+}
+  window.addEventListener("load", openCustomerQRPage);
+</script>
 </body>
 </html>
 

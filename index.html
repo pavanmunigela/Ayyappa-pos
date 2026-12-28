@@ -1407,7 +1407,36 @@ async function updateQRPayment(orderId, method) {
   await loadQROrders();
 }
   // DAILY CASH REPORT - ADMIN ONLY
+// UPDATE QR ORDER STATUS
+async function updateQROrderStatus(orderId, status) {
+  if (currentRole !== "admin" && currentRole !== "staff") {
+    alert("Login required");
+    return;
+  }
 
+  const allowedStatuses = [
+    "pending",
+    "preparing",
+    "ready",
+    "completed",
+    "cancelled"
+  ];
+
+  if (!allowedStatuses.includes(status)) return;
+
+  const { error } = await db
+    .from("qr_orders")
+    .update({ order_status: status })
+    .eq("id", orderId);
+
+  if (error) {
+    alert("Status Update Error: " + error.message);
+    return;
+  }
+
+  alert("Order Status Updated!");
+  await loadQROrders();
+}
 // DAILY CASH & PROFIT REPORT - ADMIN ONLY
 async function loadDailyCashReport() {
   if (currentRole !== "admin") {

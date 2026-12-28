@@ -429,6 +429,14 @@ Rajhansh Dairy Products</p>
   <small>Customer Orders</small>
   <span class="tile-arrow">➜</span>
 </button>
+  <button id="menuTableQR"
+  class="dash-tile tile-qr"
+  onclick="showSection('tableQRManagementCard')">
+  <span class="tile-icon">🪑</span>
+  <span class="tile-name">TABLE & QR MANAGEMENT</span>
+  <small>Create Tables & QR</small>
+  <span class="tile-arrow">➜</span>
+  </button>
   </div>
 
   <div class="dashboard-footer">
@@ -537,6 +545,19 @@ Rajhansh Dairy Products</p>
   <div id="qrOrdersMessage"></div>
   <div id="qrOrdersList"></div>
 </div>
+ <div id="tableQRManagementCard" class="card hidden">
+  <h3>TABLE & QR MANAGEMENT</h3>
+
+<input id="newTableName"
+  placeholder="Enter Table Name">
+
+<button onclick="createNewTable()">
+  CREATE TABLE
+</button>
+
+<div id="tableQRMessage"></div>
+<div id="tableQRList"></div>
+ </div>
   </main>
 </div>
 
@@ -1658,6 +1679,62 @@ if ("serviceWorker" in navigator) {
       .catch(error => console.error("Service Worker Error:", error));
   });
 }
+// CREATE NEW TABLE
+async function createNewTable() {
+  if (currentRole !== "admin") {
+    alert("Admin only");
+    return;
+  }
+
+  const name = document.getElementById("newTableName").value.trim();
+  const message = document.getElementById("tableQRMessage");
+
+  if (!name) {
+    alert("Enter Table Name");
+    return;
+  }
+
+  const { data, error } = await db
+    .from("store_tables")
+    .insert({
+      table_name: name,
+      is_active: true
+    })
+    .select();
+
+  if (error) {
+    message.textContent = "Error: " + error.message;
+    return;
+  }
+
+  document.getElementById("newTableName").value = "";
+  message.textContent = name + " created successfully!";
+
+  loadTableQRList();
+}
+
+// LOAD TABLE QR LIST
+async function loadTableQRList() {
+  const list = document.getElementById("tableQRList");
+
+  const { data, error } = await db
+    .from("store_tables")
+    .select("*")
+    .order("id");
+
+  if (error) {
+    list.textContent = "Error: " + error.message;
+    return;
+  }
+
+  list.innerHTML = data.map(table => `
+    <div class="card">
+      <h4>${escapeHTML(table.table_name)}</h4>
+      <p>Status: ${table.is_active ? "Active" : "Inactive"}</p>
+    </div>
+  `).join("");
+}
 </script>
 </body>
 </html>
+

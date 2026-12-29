@@ -584,14 +584,18 @@ Rajhansh Dairy Products</p>
 
   <p>Invoice: <span id="receiptInvoice"></span></p>
   <p>Date: <span id="receiptDate"></span></p>
-
+<p>Customer: <span id="receiptCustomer"></span></p>
+<p>Mobile: <span id="receiptMobile"></span></p>
+  
   <div id="receiptItems"></div>
 
   <hr>
   <h3>Total: ₹<span id="receiptTotal"></span></h3>
   <p>Cash: ₹<span id="receiptCash"></span></p>
   <p>UPI: ₹<span id="receiptUPI"></span></p>
-
+<p>Cashback: ₹<span id="receiptCashback"></span></p>
+<p>Wallet Balance: ₹<span id="receiptWallet"></span></p>
+  
   <hr>
   <p style="text-align:center">Thank You! Visit Again</p>
 </div>
@@ -1101,7 +1105,6 @@ function paymentChanged() {
   const upi = Number(
     document.getElementById("upi").value || 0
   );
-
   const paid = cash + upi;
   const balance = total - paid;
 
@@ -1140,7 +1143,11 @@ window.completeSale = async function() {
     alert("Cart is empty");
     return;
   }
+const customerName =
+  document.getElementById("customerName").value.trim();
 
+const customerMobile =
+  document.getElementById("customerMobile").value.trim();
   const cash = Number(document.getElementById("cash").value || 0);
   const upi = Number(document.getElementById("upi").value || 0);
 
@@ -1157,6 +1164,13 @@ window.completeSale = async function() {
   if (!Number.isFinite(total) || total <= 0) {
     alert("Invalid bill total");
     return;
+  }
+  if (
+  customerMobile &&
+  !/^[6-9]\d{9}$/.test(customerMobile)
+) {
+  alert("Enter a valid 10 digit mobile number");
+  return;
   }
 
   if (Math.abs((cash + upi) - total) > 0.01) {
@@ -1180,11 +1194,13 @@ window.completeSale = async function() {
   try {
 
     const saleFingerprint = JSON.stringify({
-      items,
-      cash,
-      upi
-    });
-
+  items,
+  cash,
+  upi,
+  customerName,
+  customerMobile
+});
+    
     let pendingSale = JSON.parse(
       localStorage.getItem("ayyappa_pending_sale") || "null"
     );
@@ -1208,10 +1224,12 @@ window.completeSale = async function() {
     const { data, error } = await db.rpc(
       "create_pos_sale_idempotent",
       {
-        p_items: items,
-        p_cash_amount: cash,
-        p_upi_amount: upi,
-        p_request_id: pendingSale.requestId
+       p_items: items,
+p_cash_amount: cash,
+p_upi_amount: upi,
+p_request_id: pendingSale.requestId,
+p_customer_name: customerName || null,
+p_customer_mobile: customerMobile || null 
       }
     );
 
@@ -1249,12 +1267,24 @@ window.completeSale = async function() {
 
     document.getElementById("receiptUPI").textContent =
       upi.toFixed(2);
+document.getElementById("receiptCustomer").textContent =
+  customerName || (customerMobile ? "Customer" : "Walk-in Customer");
 
+document.getElementById("receiptMobile").textContent =
+  customerMobile || "-";
+
+document.getElementById("receiptCashback").textContent =
+  Number(sale.cashback_amount || 0).toFixed(2);
+
+document.getElementById("receiptWallet").textContent =
+  Number(sale.wallet_balance || 0).toFixed(2);
     cart = [];
 
     document.getElementById("cash").value = "";
     document.getElementById("upi").value = "";
-
+document.getElementById("customerName").value = "";
+document.getElementById("customerMobile").value = "";
+    
     renderCart();
 
     try {

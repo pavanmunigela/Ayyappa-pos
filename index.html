@@ -1825,7 +1825,10 @@ async function openCustomerQRPage() {
   const params = new URLSearchParams(window.location.search);
   customerQRToken = params.get("table");
 
-  if (!customerQRToken) return;
+  if (!customerQRToken) {
+  console.log("Customer QR token missing");
+  return;
+  }
 
 // HIDE POS DASHBOARD FOR QR CUSTOMERS
 Array.from(document.body.children).forEach(el => {

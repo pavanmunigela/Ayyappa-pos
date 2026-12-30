@@ -712,7 +712,8 @@ document.getElementById("menuExpenses")
   "dailyCashCard",
   "salesHistoryCard",
   "expenseCard",
-  "qrOrdersCard"
+ "qrOrdersCard",
+"tableQRManagementCard" 
 ];
 
   sections.forEach(function(id) {
@@ -739,6 +740,9 @@ document.getElementById("menuExpenses")
   if (!selected) return;
 
   selected.classList.remove("hidden");
+  if (sectionId === "tableQRManagementCard") {
+  loadTableQRList();
+  }
   }
 async function logout() {
   await db.auth.signOut();

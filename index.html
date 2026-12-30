@@ -1808,11 +1808,16 @@ async function loadTableQRList() {
   <div id="customerOrderMessage"></div>
 </div>
 <script>
-// CUSTOMER QR ORDER VARIABLES
+
+  // CUSTOMER QR ORDER VARIABLES
 let customerQRToken = null;
 let customerCart = [];
 let customerProducts = [];
-// READ QR TOKEN FROM URL
+
+let customerOrderPlaced = false;
+let placedOrderItems = [];
+let currentCustomerOrderId = null;
+  // READ QR TOKEN FROM URL
   
 async function openCustomerQRPage() {
   const params = new URLSearchParams(window.location.search);
@@ -1871,30 +1876,36 @@ async function loadCustomerProducts() {
     document.getElementById("customerOrderMessage").textContent = "";
 }
 
+  
   // ADD PRODUCT TO CUSTOMER CART
 function addCustomerCart(productId) {
   const product = customerProducts.find(p => p.id === productId);
-
   if (!product) return;
 
   const qty = Number(
     document.getElementById("customerQty" + productId).value
   );
 
-  if (!Number.isInteger(qty) || qty < 1 || qty > Number(product.stock)) {
-    alert("Invalid quantity");
-    return;
-  }
+  const oldQty = placedOrderItems
+    .filter(item => item.product_id === productId)
+    .reduce((sum, item) => sum + item.quantity, 0);
 
   const existing = customerCart.find(
     item => item.product_id === productId
   );
 
+  const cartQty = existing ? existing.quantity : 0;
+
+  if (
+    !Number.isInteger(qty) ||
+    qty < 1 ||
+    oldQty + cartQty + qty > Number(product.stock)
+  ) {
+    alert("Not enough stock");
+    return;
+  }
+
   if (existing) {
-    if (existing.quantity + qty > Number(product.stock)) {
-      alert("Not enough stock");
-      return;
-    }
     existing.quantity += qty;
   } else {
     customerCart.push({
@@ -1908,26 +1919,98 @@ function addCustomerCart(productId) {
   showCustomerCart();
 }
 
+// CHANGE NEW CART QUANTITY
+function changeCustomerCartQty(productId, change) {
+  const item = customerCart.find(
+    item => item.product_id === productId
+  );
+  if (!item) return;
+
+  const product = customerProducts.find(
+    p => p.id === productId
+  );
+  if (!product) return;
+
+  const oldQty = placedOrderItems
+    .filter(item => item.product_id === productId)
+    .reduce((sum, item) => sum + item.quantity, 0);
+
+  const newQty = item.quantity + change;
+
+  if (newQty <= 0) {
+    customerCart = customerCart.filter(
+      item => item.product_id !== productId
+    );
+  } else if (oldQty + newQty <= Number(product.stock)) {
+    item.quantity = newQty;
+  } else {
+    alert("Not enough stock");
+  }
+
+  showCustomerCart();
+}
+
+// REMOVE NEW CART ITEM
+function removeCustomerCartItem(productId) {
+  customerCart = customerCart.filter(
+    item => item.product_id !== productId
+  );
+  showCustomerCart();
+}
+
+
 // SHOW CUSTOMER CART
 function showCustomerCart() {
   const box = document.getElementById("customerCart");
   let total = 0;
+  let html = "";
 
-  box.innerHTML = customerCart.map(item => {
-    const subtotal = item.price * item.quantity;
-    total += subtotal;
+  if (placedOrderItems.length > 0) {
+    html += "<h4>Already Ordered</h4>";
 
-    return `
-      <div class="card">
-        <b>${escapeHTML(item.name)}</b>
-        <p>₹${item.price} × ${item.quantity} = ₹${subtotal.toFixed(2)}</p>
-      </div>
-    `;
-  }).join("");
+    html += placedOrderItems.map(item => {
+      const subtotal = item.price * item.quantity;
+      total += subtotal;
+
+      return `
+        <div class="card">
+          <b>${escapeHTML(item.name)}</b>
+          <p>₹${item.price} × ${item.quantity} = ₹${subtotal.toFixed(2)}</p>
+          <small>Already ordered</small>
+        </div>
+      `;
+    }).join("");
+  }
+
+  if (customerCart.length > 0) {
+    html += "<h4>New Items</h4>";
+
+    html += customerCart.map(item => {
+      const subtotal = item.price * item.quantity;
+      total += subtotal;
+
+      return `
+        <div class="card">
+          <b>${escapeHTML(item.name)}</b>
+          <p>₹${item.price} × ${item.quantity} = ₹${subtotal.toFixed(2)}</p>
+          <button onclick="changeCustomerCartQty(${item.product_id}, -1)">−</button>
+          <button onclick="changeCustomerCartQty(${item.product_id}, 1)">+</button>
+          <button onclick="removeCustomerCartItem(${item.product_id})">Remove</button>
+        </div>
+      `;
+    }).join("");
+  }
+
+  if (!html) {
+    html = "<p>Your cart is empty</p>";
+  }
+
+  box.innerHTML = html;
 
   document.getElementById("customerTotal").textContent =
     total.toFixed(2);
 }
+  
   // PLACE CUSTOMER QR ORDER
 async function placeCustomerQROrder() {
   const name = document.getElementById("customerName").value.trim();
@@ -1973,12 +2056,29 @@ async function placeCustomerQROrder() {
     return;
   }
 
+  
   message.textContent =
     "Order placed successfully! Order #" + data.order_id +
     " | Total: ₹" + Number(data.total_amount).toFixed(2);
 
+  currentCustomerOrderId = data.order_id;
+  customerOrderPlaced = true;
+
+  customerCart.forEach(newItem => {
+    const existing = placedOrderItems.find(
+      oldItem => oldItem.product_id === newItem.product_id
+    );
+
+    if (existing) {
+      existing.quantity += newItem.quantity;
+    } else {
+      placedOrderItems.push({ ...newItem });
+    }
+  });
+
   customerCart = [];
   showCustomerCart();
+  
 
   
 }

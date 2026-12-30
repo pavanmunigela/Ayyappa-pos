@@ -1782,36 +1782,34 @@ async function loadTableQRList() {
     return;
   }
 
-  list.innerHTML = data.map(table => `
-    <div class="card">
-      <h4>${escapeHTML(table.table_name)}</h4>
-      <p>Status: ${table.is_active ? "Active" : "Inactive"}</p>
-    </div>
-  `).join("");
+  list.innerHTML = data.map(table => {
+    const qrUrl = window.location.origin +
+      window.location.pathname +
+      "?table=" +
+      encodeURIComponent(table.qr_token);
+
+    return `
+      <div class="card">
+        <h4>${escapeHTML(table.table_name)}</h4>
+
+        <p>Status: ${table.is_active ? "Active" : "Inactive"}</p>
+
+        <img
+          src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrUrl)}"
+          width="200"
+          height="200"
+          alt="Table QR Code"
+        >
+
+        <p>Scan to Order</p>
+
+        <a href="${escapeHTML(qrUrl)}" target="_blank" rel="noopener">
+          <button>OPEN CUSTOMER PAGE</button>
+        </a>
+      </div>
+    `;
+  }).join("");
 }
-</script>
-<!-- CUSTOMER QR ORDER PAGE -->
-<div id="customerQRPage" class="hidden">
-  <h2>AYYAPPA ICE CREAM & DAIRY</h2>
-  <h3>Customer Order</h3>
-
-  <input id="customerName" placeholder="Your Name">
-  <input id="customerMobile" placeholder="Mobile Number">
-
-  <div id="customerProducts"></div>
-
-  <h3>Cart</h3>
-  <div id="customerCart"></div>
-
-  <h3>Total: ₹<span id="customerTotal">0.00</span></h3>
-
-  <button onclick="placeCustomerQROrder()">
-    PLACE ORDER
-  </button>
-
-  <div id="customerOrderMessage"></div>
-</div>
-<script>
 
   // CUSTOMER QR ORDER VARIABLES
 let customerQRToken = null;

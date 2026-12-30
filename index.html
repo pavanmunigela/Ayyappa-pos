@@ -599,7 +599,47 @@ Rajhansh Dairy Products</p>
   <hr>
   <p style="text-align:center">Thank You! Visit Again</p>
 </div>
+<!-- CUSTOMER QR PAGE -->
+<div id="customerQRPage" class="hidden">
 
+  <h2>🍦 AYYAPPA ICE CREAM & DAIRY</h2>
+  <h3>Customer QR Order</h3>
+
+  <label>Customer Name</label>
+  <input
+    id="qrCustomerName"
+    type="text"
+    placeholder="Enter your name"
+  >
+
+  <label>Mobile Number</label>
+  <input
+    id="qrCustomerMobile"
+    type="tel"
+    maxlength="10"
+    inputmode="numeric"
+    placeholder="Enter 10 digit mobile number"
+  >
+
+  <p id="customerOrderMessage"></p>
+
+  <h3>Available Products</h3>
+  <div id="customerProducts"></div>
+
+  <hr>
+
+  <h3>Your Cart</h3>
+  <div id="customerCart"></div>
+
+  <h3>Total: ₹<span id="customerTotal">0.00</span></h3>
+
+  <button onclick="placeCustomerQROrder()">
+    PLACE CUSTOMER QR ORDER
+  </button>
+
+</div>
+<!-- END CUSTOMER QR PAGE -->
+  
 <script>
 const SUPABASE_URL =
   "https://kxcqhraqgpwcsdzejmxc.supabase.co";
@@ -2018,8 +2058,8 @@ function showCustomerCart() {
   
   // PLACE CUSTOMER QR ORDER
 async function placeCustomerQROrder() {
-  const name = document.getElementById("customerName").value.trim();
-  const mobile = document.getElementById("customerMobile").value.trim();
+  const name = document.getElementById("qrCustomerName").value.trim();
+const mobile = document.getElementById("qrCustomerMobile").value.trim();
   const message = document.getElementById("customerOrderMessage");
 
   if (!name) {

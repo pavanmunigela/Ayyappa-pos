@@ -1491,7 +1491,8 @@ ${order.payment_status === "Paid" ? "" : `
   `).join("");
 }
     
-// UPDATE QR PAYMENT
+
+// UPDATE QR PAYMENT AND PRINT BILL
 async function updateQRPayment(orderId, method) {
   if (currentRole !== "admin" && currentRole !== "staff") {
     alert("Login required");
@@ -1503,43 +1504,89 @@ async function updateQRPayment(orderId, method) {
     return;
   }
 
-  if (!confirm("Confirm QR order payment?")) {
-    return;
-  }
+  if (!confirm("Confirm QR order payment?")) return;
 
   try {
-    const { data, error } = await db.rpc(
-      "pay_qr_order",
-      {
-        p_order_id: orderId,
-        p_payment_method: method
-      }
-    );
+    const { data: order, error: orderError } = await db
+      .from("qr_orders")
+      .select(`
+        id,
+        customer_name,
+        customer_mobile,
+        total_amount,
+        created_at,
+        qr_order_items (
+          product_name,
+          quantity,
+          price,
+          subtotal
+        )
+      `)
+      .eq("id", orderId)
+      .single();
 
-    if (error) {
-      alert("Payment Error: " + error.message);
-      return;
-    }
+    if (orderError) throw orderError;
+    if (!order) throw new Error("QR Order not found");
 
+    const { data, error } = await db.rpc("pay_qr_order", {
+      p_order_id: orderId,
+      p_payment_method: method
+    });
+
+    if (error) throw error;
     if (!data || data.length === 0) {
-      alert("Payment was not completed");
-      return;
+      throw new Error("Payment was not completed");
     }
 
-    const result = data[0];
+    const sale = data[0];
 
-    alert(
-      "Payment Successful!\n" +
-      "Invoice: " + result.invoice_number + "\n" +
-      "Amount: ₹" + Number(result.total_amount).toFixed(2)
-    );
+    document.getElementById("receiptInvoice").textContent =
+      sale.invoice_number;
+
+    document.getElementById("receiptDate").textContent =
+      new Date().toLocaleString("en-IN");
+
+    document.getElementById("receiptCustomer").textContent =
+      order.customer_name || "Guest";
+
+    document.getElementById("receiptMobile").textContent =
+      order.customer_mobile || "-";
+
+    document.getElementById("receiptItems").innerHTML =
+      (order.qr_order_items || []).map(item => `
+        <div>
+          ${escapeHTML(item.product_name)}
+          × ${Number(item.quantity)}
+          <span>₹${Number(item.subtotal).toFixed(2)}</span>
+        </div>
+      `).join("");
+
+    document.getElementById("receiptTotal").textContent =
+      Number(sale.total_amount).toFixed(2);
+
+    document.getElementById("receiptCash").textContent =
+      method === "cash" ? Number(sale.total_amount).toFixed(2) : "0.00";
+
+    document.getElementById("receiptUPI").textContent =
+      method === "upi" ? Number(sale.total_amount).toFixed(2) : "0.00";
+
+    document.getElementById("receiptCashback").textContent = "0.00";
+    document.getElementById("receiptWallet").textContent = "0.00";
+
+    document.getElementById("receipt").classList.remove("hidden");
 
     await loadQROrders();
 
+    alert("Payment Successful! Invoice: " + sale.invoice_number);
+
+    window.print();
+
   } catch (err) {
+    console.error("QR PAYMENT ERROR:", err);
     alert("Payment Error: " + err.message);
   }
 }
+    
     
 // DAILY CASH & PROFIT REPORT - ADMIN ONLY
 async function loadDailyCashReport() {

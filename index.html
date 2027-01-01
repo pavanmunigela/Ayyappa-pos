@@ -471,7 +471,8 @@ Rajhansh Dairy Products</p>
   maxlength="10"
   inputmode="numeric"
   placeholder="Enter 10 digit mobile number"
->
+oninput="customerMobileLookup()"
+  >
 <label>Wallet Balance</label>
 <input
   id="walletBalance"
@@ -611,6 +612,7 @@ Rajhansh Dairy Products</p>
   <p>Cash: ₹<span id="receiptCash"></span></p>
   <p>UPI: ₹<span id="receiptUPI"></span></p>
 <p>Cashback: ₹<span id="receiptCashback"></span></p>
+<p>Wallet Redeemed: ₹<span id="receiptWalletRedeem"></span></p>
 <p>Wallet Balance: ₹<span id="receiptWallet"></span></p>
   
   <hr>
@@ -1152,7 +1154,58 @@ function removeFromCart(id) {
   renderCart();
 }
 
+// CUSTOMER MOBILE LOOKUP
+let customerLookupTimer;
 
+async function customerMobileLookup() {
+  clearTimeout(customerLookupTimer);
+
+  const mobile = document.getElementById("customerMobile").value.trim();
+  const nameInput = document.getElementById("customerName");
+  const walletInput = document.getElementById("walletBalance");
+
+  if (!/^[6-9][0-9]{9}$/.test(mobile)) {
+    walletInput.value = "₹0.00";
+    return;
+  }
+
+  walletInput.value = "Loading...";
+
+  customerLookupTimer = setTimeout(async () => {
+    const lookupMobile = mobile;
+
+    try {
+      const { data, error } = await db.rpc(
+        "get_customer_wallet_by_mobile",
+        { p_mobile: lookupMobile }
+      );
+
+      if (error) throw error;
+
+      if (
+        document.getElementById("customerMobile").value.trim() !== lookupMobile
+      ) return;
+
+      if (data && data.length > 0) {
+        nameInput.value = data[0].customer_name || "";
+        walletInput.value =
+          "₹" + Number(data[0].wallet_balance || 0).toFixed(2);
+      } else {
+        nameInput.value = "";
+        walletInput.value = "₹0.00";
+      }
+
+    } catch (err) {
+      if (
+        document.getElementById("customerMobile").value.trim() !== lookupMobile
+      ) return;
+
+      console.error("Customer lookup failed:", err);
+      walletInput.value = "Lookup failed";
+    }
+  }, 300);
+}
+  
 // PAYMENT CALCULATION
 function paymentChanged() {
   const total = cart.reduce((sum, item) => {
@@ -1166,7 +1219,12 @@ function paymentChanged() {
   const upi = Number(
     document.getElementById("upi").value || 0
   );
-  const paid = cash + upi;
+
+  const walletRedeem = Number(
+    document.getElementById("walletRedeem").value || 0
+  );
+
+  const paid = cash + upi + walletRedeem;
   const balance = total - paid;
 
   document.getElementById("total").textContent =
@@ -1176,17 +1234,16 @@ function paymentChanged() {
 
   if (total === 0) {
     message.textContent = "";
-  } else if (balance > 0) {
+  } else if (balance > 0.01) {
     message.textContent =
       "Remaining: ₹" + balance.toFixed(2);
-  } else if (balance < 0) {
+  } else if (balance < -0.01) {
     message.textContent =
       "Extra: ₹" + Math.abs(balance).toFixed(2);
   } else {
     message.textContent = "Payment Complete";
   }
 }
-
 </script>
 
   <script>
@@ -1209,35 +1266,54 @@ const customerName =
 
 const customerMobile =
   document.getElementById("customerMobile").value.trim();
-  const cash = Number(document.getElementById("cash").value || 0);
-  const upi = Number(document.getElementById("upi").value || 0);
 
-  if (!Number.isFinite(cash) || !Number.isFinite(upi) ||
-      cash < 0 || upi < 0) {
-    alert("Invalid payment amount");
-    return;
-  }
+const cash = Number(document.getElementById("cash").value || 0);
+const upi = Number(document.getElementById("upi").value || 0);
+const walletRedeem = Number(
+  document.getElementById("walletRedeem").value || 0
+);
 
-  const total = cart.reduce((sum, item) => {
-    return sum + Number(item.price) * Number(item.quantity);
-  }, 0);
+if (
+  !Number.isFinite(cash) ||
+  !Number.isFinite(upi) ||
+  !Number.isFinite(walletRedeem) ||
+  cash < 0 || upi < 0 || walletRedeem < 0
+) {
+  alert("Invalid payment amount");
+  return;
+}
 
-  if (!Number.isFinite(total) || total <= 0) {
-    alert("Invalid bill total");
-    return;
-  }
-  if (
+const total = cart.reduce((sum, item) => {
+  return sum + Number(item.price) * Number(item.quantity);
+}, 0);
+
+if (!Number.isFinite(total) || total <= 0) {
+  alert("Invalid bill total");
+  return;
+}
+
+if (
   customerMobile &&
   !/^[6-9]\d{9}$/.test(customerMobile)
 ) {
   alert("Enter a valid 10 digit mobile number");
   return;
-  }
+}
 
-  if (Math.abs((cash + upi) - total) > 0.01) {
-    alert("Cash + UPI amount must equal Total");
-    return;
-  }
+if (walletRedeem > 0 && !customerMobile) {
+  alert("Customer mobile number required for wallet redemption");
+  return;
+}
+
+if (walletRedeem > total) {
+  alert("Wallet redemption cannot exceed bill total");
+  return;
+}
+
+if (Math.abs((cash + upi + walletRedeem) - total) > 0.01) {
+  alert("Cash + UPI + Wallet amount must equal Total");
+  return;
+}
 
   const items = cart.map(item => ({
     product_id: item.id,
@@ -1258,6 +1334,7 @@ const customerMobile =
   items,
   cash,
   upi,
+  walletRedeem,
   customerName,
   customerMobile
 });
@@ -1283,11 +1360,12 @@ const customerMobile =
     }
 
     const { data, error } = await db.rpc(
-      "create_pos_sale_idempotent",
+  "create_pos_sale_with_wallet",
       {
        p_items: items,
 p_cash_amount: cash,
 p_upi_amount: upi,
+p_wallet_redeem: walletRedeem, 
 p_request_id: pendingSale.requestId,
 p_customer_name: customerName || null,
 p_customer_mobile: customerMobile || null 
@@ -1339,13 +1417,16 @@ document.getElementById("receiptCashback").textContent =
 
 document.getElementById("receiptWallet").textContent =
   Number(sale.wallet_balance || 0).toFixed(2);
+    document.getElementById("receiptWalletRedeem").textContent =
+  walletRedeem.toFixed(2);
     cart = [];
 
     document.getElementById("cash").value = "";
     document.getElementById("upi").value = "";
 document.getElementById("customerName").value = "";
 document.getElementById("customerMobile").value = "";
-    
+  document.getElementById("walletRedeem").value = "0";
+document.getElementById("walletBalance").value = "₹0.00";  
     renderCart();
 
     try {

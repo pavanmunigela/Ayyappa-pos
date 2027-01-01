@@ -1603,6 +1603,38 @@ async function updateQRPayment(orderId, method) {
     alert("Payment Error: " + err.message);
   }
 }
+  
+// UPDATE QR ORDER STATUS
+async function updateQROrderStatus(orderId, status) {
+  if (currentRole !== "admin" && currentRole !== "staff") {
+    alert("Login required");
+    return;
+  }
+
+  const allowedStatuses = ["new", "preparing", "cancelled"];
+
+  if (!allowedStatuses.includes(status)) {
+    alert("Invalid order status");
+    return;
+  }
+
+  try {
+    const { error } = await db
+      .from("qr_orders")
+      .update({ order_status: status })
+      .eq("id", orderId);
+
+    if (error) throw error;
+
+    await loadQROrders();
+
+    alert("QR Order Status Updated Successfully!");
+
+  } catch (err) {
+    console.error("QR ORDER STATUS ERROR:", err);
+    alert("Status Update Error: " + err.message);
+  }
+}
     
     
 // DAILY CASH & PROFIT REPORT - ADMIN ONLY

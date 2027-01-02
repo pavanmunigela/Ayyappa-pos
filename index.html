@@ -403,7 +403,16 @@ Rajhansh Dairy Products</p>
       <small>View Daily Report</small>
       <span class="tile-arrow">➜</span>
     </button>
-
+    <button id="menuPurchase"
+  class="dash-tile"
+  style="display:none;"
+  onclick="showSection('purchaseManagementCard')">
+  <span class="tile-icon">📦</span>
+  <span class="tile-name">PURCHASE MANAGEMENT</span>
+  <small>Suppliers & Purchases</small>
+  <span class="tile-arrow">➜</span>
+    </button>
+    
     <button id="menuSalesHistory"
       class="dash-tile tile-history"
       onclick="showSection('salesHistoryCard')">
@@ -547,6 +556,51 @@ oninput="customerMobileLookup()"
       <button onclick="loadSalesHistory()">REFRESH HISTORY</button>
       <div id="salesHistory"></div>
     </div>
+    <div id="purchaseManagementCard" class="card hidden">
+  <h3>📦 Purchase Management</h3>
+
+  <div id="purchaseSupplierSection">
+
+  <input type="hidden" id="supplierId">
+
+  <label>Supplier Name</label>
+  <input id="supplierName" type="text"
+    placeholder="Enter supplier name">
+
+  <label>Phone Number</label>
+  <input id="supplierPhone" type="tel"
+    placeholder="Enter phone number">
+
+  <label>Address</label>
+  <input id="supplierAddress" type="text"
+    placeholder="Enter address">
+
+  <button onclick="saveSupplier()">
+    SAVE SUPPLIER
+  </button>
+
+  <button onclick="clearSupplierForm()">
+    CANCEL / CLEAR
+  </button>
+
+  <div id="supplierMessage"></div>
+  <div id="supplierList"></div>
+
+  </div>
+
+  <hr>
+
+  <h4>New Purchase Entry</h4>
+  <div id="newPurchaseSection">
+    <p>Purchase entry will be added here.</p>
+  </div>
+
+  <hr>
+
+  <h4>Purchase History</h4>
+  <div id="purchaseHistory"></div>
+    </div>
+   
     <div id="expenseCard" class="card hidden">
   <h3>Daily Expenses</h3>
 
@@ -754,7 +808,9 @@ function showDashboard() {
 
 document.getElementById("menuDailyCash")
   .classList.toggle("hidden", currentRole !== "admin");
-
+document.getElementById("menuPurchase")
+  .style.display = currentRole === "admin" ? "block" : "none";
+  
 document.getElementById("menuSalesHistory")
   .classList.toggle("hidden", currentRole !== "admin");
 
@@ -771,7 +827,8 @@ document.getElementById("menuExpenses")
   "dailyCashCard",
   "salesHistoryCard",
   "expenseCard",
- "qrOrdersCard",
+  "purchaseManagementCard",
+  "qrOrdersCard",
 "tableQRManagementCard" 
 ];
 
@@ -785,8 +842,15 @@ document.getElementById("menuExpenses")
 ) {
   return;
   }
-
-  if (
+if (
+  sectionId === "purchaseManagementCard" &&
+  currentRole !== "admin"
+) {
+  alert("Admin only");
+  return;
+}
+ 
+    if (
     sectionId === "productsSection" ||
     sectionId === "billingSection"
   ) {
@@ -799,7 +863,10 @@ document.getElementById("menuExpenses")
   if (!selected) return;
 
   selected.classList.remove("hidden");
-  if (sectionId === "tableQRManagementCard") {
+  if (sectionId === "purchaseManagementCard") {
+  loadSuppliers();
+  }
+    if (sectionId === "tableQRManagementCard") {
   loadTableQRList();
   }
   }
@@ -1936,7 +2003,112 @@ async function addExpense() {
 
   message.textContent = "Expense added successfully!";
 }
+// CLEAR SUPPLIER FORM
+function clearSupplierForm() {
+  document.getElementById("supplierId").value = "";
+  document.getElementById("supplierName").value = "";
+  document.getElementById("supplierPhone").value = "";
+  document.getElementById("supplierAddress").value = "";
+  document.getElementById("supplierMessage").textContent = "";
+}
 
+// LOAD SUPPLIERS
+async function loadSuppliers() {
+  if (currentRole !== "admin") return;
+
+  const box = document.getElementById("supplierList");
+  box.textContent = "Loading suppliers...";
+
+  const { data, error } = await db
+    .from("suppliers")
+    .select("id,name,phone,address")
+    .order("id", { ascending: false });
+
+  if (error) {
+    box.textContent = "Supplier Error: " + error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    box.textContent = "No suppliers found";
+    return;
+  }
+
+  box.innerHTML = data.map(s => `
+    <div class="product">
+      <b>${escapeHTML(s.name)}</b>
+      <p>Phone: ${escapeHTML(s.phone || "N/A")}</p>
+      <p>Address: ${escapeHTML(s.address || "N/A")}</p>
+      <button onclick="editSupplier(${s.id})">EDIT</button>
+    </div>
+  `).join("");
+}
+
+// SAVE SUPPLIER
+async function saveSupplier() {
+  if (currentRole !== "admin") {
+    alert("Admin only");
+    return;
+  }
+
+  const id = document.getElementById("supplierId").value;
+  const name = document.getElementById("supplierName").value.trim();
+  const phone = document.getElementById("supplierPhone").value.trim();
+  const address = document.getElementById("supplierAddress").value.trim();
+  const message = document.getElementById("supplierMessage");
+
+  if (!name) {
+    message.textContent = "Enter supplier name";
+    return;
+  }
+
+  message.textContent = "Saving supplier...";
+
+  const supplier = { name, phone, address };
+
+  let result;
+
+  if (id) {
+    result = await db.from("suppliers")
+      .update(supplier)
+      .eq("id", Number(id));
+  } else {
+    result = await db.from("suppliers").insert([supplier]);
+  }
+
+  if (result.error) {
+    message.textContent = "Supplier Error: " + result.error.message;
+    return;
+  }
+
+  message.textContent = "Supplier saved successfully!";
+  clearSupplierForm();
+  await loadSuppliers();
+}
+
+// EDIT SUPPLIER
+async function editSupplier(id) {
+  if (currentRole !== "admin") return;
+
+  const { data, error } = await db
+    .from("suppliers")
+    .select("id,name,phone,address")
+    .eq("id", id)
+    .single();
+
+  if (error || !data) {
+    alert("Unable to load supplier");
+    return;
+  }
+
+  document.getElementById("supplierId").value = data.id;
+  document.getElementById("supplierName").value = data.name;
+  document.getElementById("supplierPhone").value = data.phone || "";
+  document.getElementById("supplierAddress").value = data.address || "";
+
+  document.getElementById("supplierMessage").textContent =
+    "Editing supplier: " + data.name;
+}
 </script>
 <script>
 if ("serviceWorker" in navigator) {
